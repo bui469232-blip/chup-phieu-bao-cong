@@ -121,6 +121,8 @@ input[type=range]{width:100%;accent-color:var(--brand2);height:32px}
 #idcam .ctop button{border-radius:50%;width:48px;padding:0}
 .icbox{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
 #icVid{width:100%;height:100%;object-fit:contain;transform:scaleX(-1);touch-action:manipulation}
+#icVid.back{transform:none}
+#icFlip{min-width:48px;height:40px;border-radius:20px;border:0;background:rgba(255,255,255,.15);color:#fff;font:600 13px inherit;padding:0 12px}
 .oval{position:absolute;left:50%;top:44%;width:52%;max-width:300px;aspect-ratio:3/4;transform:translate(-50%,-50%);border:3px dashed rgba(255,255,255,.75);border-radius:50%;pointer-events:none;box-shadow:0 0 0 999px rgba(0,0,0,.25)}
 #icRing{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border:2.5px solid #ffd34d;border-radius:50%;pointer-events:none}
 #icCount{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:120px;font-weight:700;color:#fff;text-shadow:0 4px 20px rgba(0,0,0,.6);pointer-events:none}
@@ -175,7 +177,7 @@ input[type=range]{width:100%;accent-color:var(--brand2);height:32px}
       <div><svg viewBox="0 0 24 24"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h4"/></svg>Gộp PDF</div>
     </div>
     <p class="tip">Mẹo: chụp thấy đủ 4 góc phiếu, đủ sáng, tránh bóng tay che lên phiếu.</p>
-    <p class="ver">Bản 22/12/2026 · 23:45</p>
+    <p class="ver" id="appVer"></p>
   </div>
   <div id="list" hidden>
     <div class="sec"><div><b>Tài liệu đang làm</b><span id="cnt"></span></div><button id="bClear">Làm mới</button></div>
@@ -287,6 +289,7 @@ input[type=range]{width:100%;accent-color:var(--brand2);height:32px}
   <div id="idWork" hidden>
     <div class="idpv"><canvas id="idCv" aria-label="Ảnh thẻ, kéo để dời vị trí"></canvas></div>
     <p class="hint2">Kéo ảnh để dời, dùng thanh trượt để phóng to thu nhỏ</p>
+    <p id="idDiag" class="ver" style="text-align:center;margin:0 0 6px"></p>
     <input type="range" id="idZoom" min="80" max="130" value="100" aria-label="Phóng to thu nhỏ">
     <label class="lbl">Cỡ ảnh</label><div class="chipz" id="idSize"></div>
     <label class="lbl">Phông nền</label><div class="chipz" id="idBg"></div>
@@ -308,7 +311,7 @@ input[type=range]{width:100%;accent-color:var(--brand2);height:32px}
 </section>
 
 <section id="idcam" class="view" hidden>
-  <div class="ctop"><button id="icClose" aria-label="Đóng camera"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><b>Ảnh thẻ</b><span style="width:48px"></span></div>
+  <div class="ctop"><button id="icClose" aria-label="Đóng camera"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><b>Ảnh thẻ</b><button id="icFlip" aria-label="Đổi camera trước sau">Đổi camera</button></div>
   <div class="icbox"><video id="icVid" playsinline muted></video><div class="oval" aria-hidden="true"></div><div id="icRing" hidden></div><div id="icCount" hidden>3</div></div>
   <p id="icMsg"></p>
   <div id="icExpRow" class="icrow" hidden><span>Sáng</span><input type="range" id="icExp" aria-label="Độ sáng camera"></div>
@@ -1317,6 +1320,8 @@ const ID = {seg: null, src: null, cat: null, alpha: null, face: null, skin: '#d9
 const ID_SIZES = {'3x4': [3, 4], '4x6': [4, 6]};
 const ID_BGS = [['#ffffff', 'Trắng'], ['#3f87d9', 'Xanh dương'], ['#9fc9ef', 'Xanh nhạt'], ['#d9dde2', 'Xám']];
 const ID_OUTFITS = [['none', 'Giữ áo của mình'], ['m-suit', 'Nam: vest, cà vạt'], ['m-shirt', 'Nam: sơ mi trắng'], ['f-suit', 'Nữ: vest'], ['f-shirt', 'Nữ: sơ mi trắng']];
+const APP_VER = '22/12/2026 · 23:55';
+$('appVer').textContent = 'Bản ' + APP_VER;
 const SEG_VER = '0.10.14', SEG_MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite';
 function idMsg(t){ $('idMsg').textContent = t || ''; $('idMsg').hidden = !t; }
 function chipRow(box, items, cur, onPick, swatch){
@@ -1333,15 +1338,21 @@ function idChips(){
   chipRow($('idOut'), ID_OUTFITS, ID.outfit, k => { ID.outfit = k; idChips(); idRender(); });
 }
 function openIdp(){ show('idp'); idChips(); }
-async function getSeg(){
-  if(ID.seg) return ID.seg;
+// bộ tách nền: chạy bằng CPU trước (kết quả ổn định trên mọi máy), lỗi thì thử GPU. Mỗi kiểu chỉ tạo một lần.
+let SEGLIB = null;
+async function segLib(){
+  if(SEGLIB) return SEGLIB;
   idMsg('Đang tải bộ tách nền (lần đầu khoảng 16 MB, nên dùng wifi)...');
   const v = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${SEG_VER}/vision_bundle.mjs`);
   const fs = await v.FilesetResolver.forVisionTasks(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${SEG_VER}/wasm`);
-  const opt = d => ({baseOptions: {modelAssetPath: SEG_MODEL, delegate: d}, runningMode: 'IMAGE', outputCategoryMask: true, outputConfidenceMasks: true});
-  try{ ID.seg = await v.ImageSegmenter.createFromOptions(fs, opt('GPU')); }
-  catch(e){ ID.seg = await v.ImageSegmenter.createFromOptions(fs, opt('CPU')); }
-  return ID.seg;
+  return SEGLIB = {v, fs, made: {}};
+}
+async function getSeg(d){
+  if(ID.fake) return ID.fake;
+  const L = await segLib();
+  if(!(d in L.made)) L.made[d] = L.v.ImageSegmenter.createFromOptions(L.fs, {baseOptions: {modelAssetPath: SEG_MODEL, delegate: d}, runningMode: 'IMAGE', outputCategoryMask: true, outputConfidenceMasks: true}).catch(e => { L.made[d] = null; throw e; });
+  if(L.made[d] === null) throw new Error(d + ' không chạy được');
+  return L.made[d];
 }
 // đo khuôn mặt, màu da từ lớp tách được: 1 tóc, 2 da người, 3 da mặt, 4 quần áo, 5 phụ kiện
 function idMeasure(){
@@ -1395,23 +1406,44 @@ function maskData(m, f32, w0, h0){
   const stride = a.length >= w*h && a.length % h === 0 ? a.length / h : w;
   return {a: f32 ? new Float32Array(a) : new Uint8Array(a), w, h, s: stride};
 }
+// mặt nạ có hợp lý không: da mặt phải là một khối gọn, nền và người không lốm đốm
+function segCheck(cm){
+  const w = cm.w, h = cm.h; let n = 0, x0 = w, x1 = -1, y0 = h, y1 = -1, flips = 0, person = 0;
+  for(let y = 0; y < h; y++){ let prev = -1; for(let x = 0; x < w; x++){
+    const k = cm.a[y*cm.s + x];
+    if(k === 3){ n++; if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y; }
+    const p = k ? 1 : 0; person += p; if(prev >= 0 && p !== prev) flips++; prev = p;
+  } }
+  const fill = n ? n / ((x1 - x0 + 1) * (y1 - y0 + 1)) : 0, flipRate = flips / (w*h);
+  return {ok: n > w*h*.005 && fill > .4 && flipRate < .03 && person > w*h*.05, txt: `da mặt ${(n/(w*h)*100).toFixed(1)}%, độ gọn ${(fill*100|0)}%, lốm đốm ${(flipRate*1000).toFixed(1)}‰`};
+}
 async function idSegment(c){
   $('idWork').hidden = true;
-  const seg = await getSeg();
-  idMsg('Đang tách nền...'); await tick();
   const W = c.width, H = c.height;
   // mô hình chỉ cần ảnh nhỏ (256 điểm): thu ảnh về khoảng 512, bề rộng và bề cao làm tròn bội số 4, rồi phóng mặt nạ về cỡ ảnh thật
   const k = Math.min(1, 512 / Math.max(W, H)), sw = Math.max(4, Math.round(W*k/4)*4), sh = Math.max(4, Math.round(H*k/4)*4), sc = canvas(sw, sh);
   sc.getContext('2d').drawImage(c, 0, 0, sw, sh);
-  const r = seg.segment(sc), cm = maskData(r.categoryMask, false, sw, sh), bm = maskData(r.confidenceMasks[0], true, sw, sh);
-  r.close && r.close();
+  let cm = null, bm = null, last = '', used = '';
+  for(const d of ID.fake ? ['giả lập'] : ['CPU', 'GPU']){
+    try{
+      const seg = await getSeg(d);
+      idMsg('Đang tách nền...'); await tick();
+      const r = seg.segment(sc), m1 = maskData(r.categoryMask, false, sw, sh), m2 = maskData(r.confidenceMasks[0], true, sw, sh);
+      r.close && r.close();
+      const ck = segCheck(m1); last = `${d}: ${ck.txt}`;
+      if(ck.ok){ cm = m1; bm = m2; used = last; break; }
+    }catch(e){ last = `${d}: ${String(e && e.message || e).slice(0, 80)}`; }
+  }
+  ID.diag = `Bản ${APP_VER} · ảnh ${W}x${H} · tách nền ${used || 'lỗi'}${used ? '' : ' (' + last + ')'}`;
+  $('idDiag').textContent = ID.diag;
+  if(!cm){ idMsg('Chưa tách được nền ảnh này. Anh chụp lại nhìn thẳng, đủ sáng, thấy rõ mặt và vai. (' + last + ')'); return; }
   // kiểm tra chéo: lớp nền theo mặt nạ phân loại và theo độ tin cậy phải gần khớp nhau; lệch nhiều thì dựng lại nền từ mặt nạ phân loại
   if(cm.w === bm.w && cm.h === bm.h){
     let off = 0; for(let y = 0; y < cm.h; y++) for(let x = 0; x < cm.w; x++) if((cm.a[y*cm.s + x] === 0) !== (bm.a[y*bm.s + x] > .5)) off++;
     if(off > cm.w*cm.h*.15){
       const f = new Float32Array(cm.w*cm.h);
       for(let y = 0; y < cm.h; y++) for(let x = 0; x < cm.w; x++){ let n = 0, b = 0; for(let dy = -1; dy <= 1; dy++) for(let dx = -1; dx <= 1; dx++){ const yy = y + dy, xx = x + dx; if(yy < 0 || xx < 0 || yy >= cm.h || xx >= cm.w) continue; n++; if(cm.a[yy*cm.s + xx] === 0) b++; } f[y*cm.w + x] = b / n; }
-      bm.a = f; bm.s = cm.w;
+      bm = {a: f, w: cm.w, h: cm.h, s: cm.w};
     }
   }
   const cat = new Uint8Array(W*H), alpha = new Uint8ClampedArray(W*H);
@@ -1552,12 +1584,13 @@ $('idShare').onclick = () => idExport('share');
 $('idBack').onclick = () => { drawHome(); show('home'); };
 $('bIdp').onclick = openIdp;
 /* ---------- ảnh thẻ: camera trước trong app (chạm lấy nét, chỉnh sáng, hẹn giờ) ---------- */
-const IC = {stream: null, track: null, caps: {}, timer: true, busy: false};
+const IC = {stream: null, track: null, caps: {}, timer: true, busy: false, facing: 'user'};
 function icStop(){ if(IC.stream) IC.stream.getTracks().forEach(t => t.stop()); IC.stream = IC.track = null; $('icVid').srcObject = null; }
 async function icOpen(){
-  show('idcam'); $('icMsg').textContent = 'Đang mở camera trước...'; $('icExpRow').hidden = true;
+  show('idcam'); const back = IC.facing === 'environment'; $('icVid').classList.toggle('back', back);
+  $('icMsg').textContent = back ? 'Đang mở camera sau...' : 'Đang mở camera trước...'; $('icExpRow').hidden = true;
   try{
-    const s = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: 'user', width: {ideal: 1920}, height: {ideal: 1440}}});
+    const s = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: IC.facing, width: {ideal: 1920}, height: {ideal: 1440}}});
     if($('idcam').hidden){ s.getTracks().forEach(t => t.stop()); return; }
     IC.stream = s; IC.track = s.getVideoTracks()[0]; IC.caps = (IC.track.getCapabilities && IC.track.getCapabilities()) || {};
     const adv = {}; if((IC.caps.focusMode || []).includes('continuous')) adv.focusMode = 'continuous';
@@ -1574,7 +1607,7 @@ $('icExp').addEventListener('input', () => { IC.track && IC.track.applyConstrain
 $('icVid').addEventListener('pointerup', e => {
   if(!IC.track) return; const v = $('icVid'), r = v.getBoundingClientRect();
   // ảnh xem trước bị lật gương, đổi lại toạ độ
-  const x = 1 - (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height, m = IC.caps, c = {pointsOfInterest: [{x, y}]};
+  const fx = (e.clientX - r.left) / r.width, x = IC.facing === 'user' ? 1 - fx : fx, y = (e.clientY - r.top) / r.height, m = IC.caps, c = {pointsOfInterest: [{x, y}]};
   if((m.focusMode || []).includes('single-shot')) c.focusMode = 'single-shot';
   if((m.exposureMode || []).includes('single-shot')) c.exposureMode = 'single-shot';
   IC.track.applyConstraints({advanced: [c]}).catch(() => {});
@@ -1602,6 +1635,7 @@ async function icShoot(){
   IC.busy = false; $('icShut').disabled = false; $('icCount').hidden = true;
 }
 $('icShut').onclick = icShoot;
+$('icFlip').onclick = () => { if(IC.busy) return; icStop(); IC.facing = IC.facing === 'user' ? 'environment' : 'user'; icOpen(); };
 $('icClose').onclick = () => { icStop(); show('idp'); };
 $('icNative').onclick = () => { icStop(); show('idp'); $('idCam').click(); };
 
@@ -1652,7 +1686,7 @@ for(const [id, k] of [['fxBright', 'bright'], ['fxSmooth', 'smooth'], ['fxSharp'
 $('idLiveBtn').onclick = icOpen;
 
 // thử nghiệm nội bộ: #segfake thay bộ tách nền bằng mặt nạ dựng sẵn, có đệm hàng như GPU, để thử cả chuỗi xử lý trên ảnh lớn
-if(location.hash === '#segfake') ID.seg = {segment(c){
+if(location.hash === '#segfake') ID.fake = {segment(c){
   const w = c.width, h = c.height, st = Math.ceil(w/4)*4 + 4, cat = new Uint8Array(st*h), bg = new Float32Array(w*h);
   const inE = (x, y, cx, cy, rx, ry) => ((x/w - cx)/rx)**2 + ((y/h - cy)/ry)**2 <= 1;
   for(let y = 0; y < h; y++) for(let x = 0; x < w; x++){
