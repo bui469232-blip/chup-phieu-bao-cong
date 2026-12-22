@@ -10,7 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <title>Chụp phiếu báo công</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f3f2f1,#0f0e0e);--card:light-dark(#ffffff,#1c1a19);--ink:light-dark(#1b1715,#f2ece8);--mute:light-dark(#6f6560,#a99d96);--line:light-dark(#e6e1dd,#2e2a28);--brand:#b0432a;--brand2:#d8663c;--soft:light-dark(#fbeee8,#3a2219);--sh:0 1px 2px rgba(40,20,10,.06),0 6px 20px rgba(40,20,10,.08)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -301,8 +302,8 @@ function otsu(hist, total){
   return t;
 }
 function fullQuad(W, H){ const m = Math.round(Math.min(W, H) * 0.04); return [[m,m],[W-m,m],[W-m,H-m],[m,H-m]]; }
-function detect(src, strict){
-  const W = src.width, H = src.height, k = 360 / Math.max(W, H);
+function detect(src, strict, size){
+  const W = src.width, H = src.height, k = (size || 360) / Math.max(W, H);
   const w = Math.max(8, Math.round(W * k)), h = Math.max(8, Math.round(H * k));
   const c = canvas(w, h), x = ctx2(c); x.drawImage(src, 0, 0, w, h);
   const d = x.getImageData(0, 0, w, h).data, g = new Uint8Array(w*h), hist = new Uint32Array(256);
@@ -755,7 +756,7 @@ $('bClear').onclick = () => {
 
 /* ---------- camera trực tiếp: khung bám phiếu, tự chụp khi yên và nét, zoom 2 ngón, chụp nhiều trang ---------- */
 const CAM = {stream: null, track: null, video: null, caps: {}, hw: null, z: 1, cx: .5, cy: .5, quad: null, target: null, seen: 0, miss: 0, hist: [], sharp: [], fitted: false, userZoom: false, raf: 0, detAt: 0, fit: null, ptr: new Map(), pinch: null, pan: null, moved: false, pend: null, applying: false, torch: false, shooting: false, ring: null, auto: true, multi: false, armT: 0, lastQ: null, lastT: 0, missSince: true, batch: 0};
-const ccv = $('ccv'), det = canvas(256, 192);
+const ccv = $('ccv'), det = canvas(200, 150);
 const camMsg = t => { if($('camMsg').textContent !== t) $('camMsg').textContent = t; };
 const zRange = () => CAM.hw ? [CAM.hw.min, Math.min(CAM.hw.max, 10)] : [1, 4];
 const qDiff = (a, b) => Math.max(...a.map((p, i) => Math.hypot(p[0] - b[i][0], p[1] - b[i][1])));
@@ -782,7 +783,7 @@ async function openCam(){
   drawToggles(); setShutP(0);
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ camFail(); return; }
   try{
-    const s = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: {ideal: 'environment'}, width: {ideal: 3840}, height: {ideal: 2160}}});
+    const s = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: {ideal: 'environment'}, width: {ideal: 1920}, height: {ideal: 1080}}});
     if($('camv').hidden){ s.getTracks().forEach(t => t.stop()); return; }
     CAM.stream = s; CAM.track = s.getVideoTracks()[0];
     CAM.caps = (CAM.track.getCapabilities && CAM.track.getCapabilities()) || {};
@@ -806,7 +807,7 @@ function setShutP(p){ $('shut').style.background = p > 0 ? `conic-gradient(#5cc6
 function loop(){
   CAM.raf = requestAnimationFrame(loop);
   const v = CAM.video; if(!v || !v.videoWidth) return;
-  const dpr = window.devicePixelRatio || 1, bw = Math.round(ccv.clientWidth * dpr), bh = Math.round(ccv.clientHeight * dpr);
+  const dpr = Math.min(1.5, window.devicePixelRatio || 1), bw = Math.round(ccv.clientWidth * dpr), bh = Math.round(ccv.clientHeight * dpr);
   if(ccv.width !== bw || ccv.height !== bh){ ccv.width = bw; ccv.height = bh; }
   const r = viewRect(), k = Math.min(bw / r.w, bh / r.h), dx = (bw - r.w * k) / 2, dy = (bh - r.h * k) / 2;
   CAM.fit = {r, k, dx, dy, dpr};
@@ -814,9 +815,9 @@ function loop(){
   x.fillStyle = '#000'; x.fillRect(0, 0, bw, bh);
   x.drawImage(v, r.x, r.y, r.w, r.h, dx, dy, r.w * k, r.h * k);
   const now = performance.now();
-  if(now - CAM.detAt > 150 && !CAM.shooting){ CAM.detAt = now; liveDetect(r, now); }
+  if(now - CAM.detAt > 90 && !CAM.shooting){ CAM.detAt = now; liveDetect(r, now); }
   // khung trượt mượt về vị trí mới nhất
-  if(CAM.target){ CAM.quad = CAM.quad ? CAM.quad.map((p, i) => [p[0] + (CAM.target[i][0] - p[0]) * .35, p[1] + (CAM.target[i][1] - p[1]) * .35]) : CAM.target.map(p => p.slice()); }
+  if(CAM.target){ CAM.quad = CAM.quad ? CAM.quad.map((p, i) => [p[0] + (CAM.target[i][0] - p[0]) * .5, p[1] + (CAM.target[i][1] - p[1]) * .5]) : CAM.target.map(p => p.slice()); }
   else CAM.quad = null;
   const L = 28 * dpr;
   if(CAM.quad){
@@ -835,7 +836,7 @@ function loop(){
   $('zLbl').textContent = (CAM.hw ? CAM.z / CAM.hw.min : CAM.z).toFixed(1).replace('.0', '') + 'x';
   // tự chụp: phiếu nằm yên khoảng 0,8 giây và đủ nét
   if(CAM.armT > 0 && CAM.auto && !CAM.shooting){
-    const p = (now - CAM.armT) / 800; setShutP(p);
+    const p = (now - CAM.armT) / 500; setShutP(p);
     if(p >= 1){ CAM.armT = 0; setShutP(0); shoot(); }
   }
 }
@@ -850,10 +851,10 @@ function sharpness(d, w, h, q){
   return n ? s / n : 0;
 }
 function liveDetect(r, now){
-  const a = r.w / r.h, dw = a >= 1 ? 256 : Math.round(256 * a), dh = a >= 1 ? Math.round(256 / a) : 256;
+  const a = r.w / r.h, dw = a >= 1 ? 200 : Math.round(200 * a), dh = a >= 1 ? Math.round(200 / a) : 200;
   if(det.width !== dw || det.height !== dh){ det.width = dw; det.height = dh; }
   const dc = ctx2(det); dc.drawImage(CAM.video, r.x, r.y, r.w, r.h, 0, 0, dw, dh);
-  const q = detect(det, true);
+  const q = detect(det, true, 200);
   if(!q){
     if(++CAM.miss > 2){ CAM.target = null; CAM.seen = 0; CAM.hist = []; CAM.armT = 0; setShutP(0); CAM.missSince = true; camMsg('Đưa phiếu vào khung hình'); }
     return;
@@ -861,14 +862,14 @@ function liveDetect(r, now){
   CAM.miss = 0;
   const n = q.map(p => [p[0] / dw, p[1] / dh]);
   CAM.target = n; CAM.seen++;
-  CAM.hist.push({t: now, q: n}); while(CAM.hist.length && now - CAM.hist[0].t > 700) CAM.hist.shift();
+  CAM.hist.push({t: now, q: n}); while(CAM.hist.length && now - CAM.hist[0].t > 450) CAM.hist.shift();
   const sh = sharpness(dc.getImageData(0, 0, dw, dh).data, dw, dh, n);
   CAM.sharp.push({t: now, v: sh}); while(CAM.sharp.length && now - CAM.sharp[0].t > 3000) CAM.sharp.shift();
   if(CAM.seen >= 3 && !CAM.fitted && !CAM.userZoom){ CAM.fitted = true; if(autoFit()) return; }
-  const still = CAM.hist.length >= 4 && CAM.hist.every(h => qDiff(h.q, n) < 0.025);
+  const still = CAM.hist.length >= 3 && CAM.hist.every(h => qDiff(h.q, n) < 0.03);
   const best = Math.max(...CAM.sharp.map(s => s.v)), sharpOk = sh >= best * 0.8;
   const fresh = performance.now() - CAM.lastT > 1500 && (!CAM.lastQ || CAM.missSince || qDiff(CAM.lastQ, n) > 0.12);
-  if(!still){ CAM.armT = 0; setShutP(0); camMsg(CAM.auto ? 'Đã thấy phiếu, giữ máy yên để tự chụp' : 'Đã thấy phiếu. Chụm 2 ngón để zoom, rồi bấm chụp'); }
+  if(!still){ CAM.armT = 0; setShutP(0); camMsg(CAM.auto ? 'Đã thấy phiếu, giữ yên tay để tự chụp' : 'Đã thấy phiếu. Chụm 2 ngón để zoom, rồi bấm chụp'); }
   else if(!sharpOk){ CAM.armT = 0; setShutP(0); camMsg('Đang lấy nét...'); }
   else if(CAM.auto && !fresh){ camMsg('Đã chụp trang này. Đổi sang trang khác'); }
   else if(CAM.auto){ if(!CAM.armT) CAM.armT = now; camMsg('Giữ yên...'); }
