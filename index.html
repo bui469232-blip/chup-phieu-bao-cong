@@ -175,7 +175,7 @@ input[type=range]{width:100%;accent-color:var(--brand2);height:32px}
       <div><svg viewBox="0 0 24 24"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h4"/></svg>Gộp PDF</div>
     </div>
     <p class="tip">Mẹo: chụp thấy đủ 4 góc phiếu, đủ sáng, tránh bóng tay che lên phiếu.</p>
-    <p class="ver">Bản 22/12/2026 · 23:35</p>
+    <p class="ver">Bản 22/12/2026 · 23:45</p>
   </div>
   <div id="list" hidden>
     <div class="sec"><div><b>Tài liệu đang làm</b><span id="cnt"></span></div><button id="bClear">Làm mới</button></div>
@@ -1405,6 +1405,15 @@ async function idSegment(c){
   sc.getContext('2d').drawImage(c, 0, 0, sw, sh);
   const r = seg.segment(sc), cm = maskData(r.categoryMask, false, sw, sh), bm = maskData(r.confidenceMasks[0], true, sw, sh);
   r.close && r.close();
+  // kiểm tra chéo: lớp nền theo mặt nạ phân loại và theo độ tin cậy phải gần khớp nhau; lệch nhiều thì dựng lại nền từ mặt nạ phân loại
+  if(cm.w === bm.w && cm.h === bm.h){
+    let off = 0; for(let y = 0; y < cm.h; y++) for(let x = 0; x < cm.w; x++) if((cm.a[y*cm.s + x] === 0) !== (bm.a[y*bm.s + x] > .5)) off++;
+    if(off > cm.w*cm.h*.15){
+      const f = new Float32Array(cm.w*cm.h);
+      for(let y = 0; y < cm.h; y++) for(let x = 0; x < cm.w; x++){ let n = 0, b = 0; for(let dy = -1; dy <= 1; dy++) for(let dx = -1; dx <= 1; dx++){ const yy = y + dy, xx = x + dx; if(yy < 0 || xx < 0 || yy >= cm.h || xx >= cm.w) continue; n++; if(cm.a[yy*cm.s + xx] === 0) b++; } f[y*cm.w + x] = b / n; }
+      bm.a = f; bm.s = cm.w;
+    }
+  }
   const cat = new Uint8Array(W*H), alpha = new Uint8ClampedArray(W*H);
   const fx = cm.w / W, fy = cm.h / H, gx = bm.w / W, gy = bm.h / H;
   for(let y = 0; y < H; y++){
@@ -1642,6 +1651,21 @@ $('fxAuto').onclick = () => { FX.auto = !FX.auto; $('fxAuto').setAttribute('aria
 for(const [id, k] of [['fxBright', 'bright'], ['fxSmooth', 'smooth'], ['fxSharp', 'sharp']]){ $(id).value = FX[k]; $(id).addEventListener('input', () => { FX[k] = +$(id).value; k === 'sharp' ? idRender() : fxChanged(); }); }
 $('idLiveBtn').onclick = icOpen;
 
+// thử nghiệm nội bộ: #segfake thay bộ tách nền bằng mặt nạ dựng sẵn, có đệm hàng như GPU, để thử cả chuỗi xử lý trên ảnh lớn
+if(location.hash === '#segfake') ID.seg = {segment(c){
+  const w = c.width, h = c.height, st = Math.ceil(w/4)*4 + 4, cat = new Uint8Array(st*h), bg = new Float32Array(w*h);
+  const inE = (x, y, cx, cy, rx, ry) => ((x/w - cx)/rx)**2 + ((y/h - cy)/ry)**2 <= 1;
+  for(let y = 0; y < h; y++) for(let x = 0; x < w; x++){
+    let k = 0;
+    if(y/h > .68 && x/w > .08 && x/w < .92) k = 4;
+    if(inE(x, y, .5, .62, .09, .1)) k = 2;
+    if(inE(x, y, .5, .33, .25, .2)) k = 1;
+    if(inE(x, y, .5, .48, .2, .22)) k = 3;
+    cat[y*st + x] = k; bg[y*w + x] = k ? 0 : 1;
+  }
+  const mk = (a, ww) => ({width: w, height: h, getAsUint8Array: () => a, getAsFloat32Array: () => a});
+  return {categoryMask: mk(cat), confidenceMasks: [mk(bg)], close(){}};
+}};
 // thử nghiệm nội bộ: #idtest dựng một người giả để xem trang phục
 if(location.hash === '#idtest') setTimeout(() => {
   const W = 600, H = 800, c = canvas(W, H), x = c.getContext('2d'), m = canvas(W, H), y = m.getContext('2d', {willReadFrequently: true});
