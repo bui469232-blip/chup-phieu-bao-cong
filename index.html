@@ -42,6 +42,7 @@ main{max-width:720px;margin:0 auto;padding:0 16px 24px}
 .feats div{background:var(--soft);border-radius:14px;padding:10px 6px;font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--ink)}
 .feats svg{width:22px;height:22px;stroke:var(--brand2);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tip{font-size:14px;color:var(--mute);margin:14px 4px 0}
+.ver{font-size:12px;color:var(--mute);margin:10px 0 0;opacity:.8}
 .sec{display:flex;align-items:center;justify-content:space-between;margin:-44px 0 12px;background:var(--card);border-radius:20px;box-shadow:var(--sh);padding:12px 12px 12px 16px}
 .sec b{font-size:17px;display:block}.sec span{font-size:13px;color:var(--mute)}
 .sec button{min-height:40px;font-size:14px;padding:6px 12px}
@@ -157,7 +158,8 @@ input[type=range]{width:100%;accent-color:var(--brand2);height:32px}
       <div><svg viewBox="0 0 24 24"><path d="M4 18 10 6l6 12M6.5 13h7M18 9v9"/></svg>Rõ nét chữ</div>
       <div><svg viewBox="0 0 24 24"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h4"/></svg>Gộp PDF</div>
     </div>
-    <p class="tip">Mẹo: đặt phiếu trên mặt bàn tối màu, đủ sáng, chụp thấy đủ 4 góc phiếu.</p>
+    <p class="tip">Mẹo: chụp thấy đủ 4 góc phiếu, đủ sáng, tránh bóng tay che lên phiếu.</p>
+    <p class="ver">Bản 22/12/2026 · 22:40</p>
   </div>
   <div id="list" hidden>
     <div class="sec"><div><b>Tài liệu đang làm</b><span id="cnt"></span></div><button id="bClear">Làm mới</button></div>
@@ -324,7 +326,7 @@ async function srcCanvas(file){
   return c;
 }
 
-/* ---------- tự tìm 4 góc: tách vùng giấy, lấy tứ giác lớn nhất, rồi bám sát mép ---------- */
+/* ---------- tự tìm 4 góc: tách vùng giấy (đi sâu nếu giấy nằm trên bàn sáng), lấy tứ giác lớn nhất, bám sát mép ---------- */
 function otsu(hist, total){
   let sum = 0; for(let i = 0; i < 256; i++) sum += i * hist[i];
   let sB = 0, wB = 0, best = 0, t = 128;
@@ -424,31 +426,57 @@ function detect(src, strict, size){
   // độ "giống giấy": sáng và ít màu (bỏ bàn gỗ, tay, đồ có màu)
   for(let i = 0; i < N; i++){ const r = d[i*4], g = d[i*4+1], b = d[i*4+2], mx = Math.max(r, g, b), mn = Math.min(r, g, b); p[i] = mx - 0.8*(mx - mn); }
   for(let y = 0; y < h; y++) for(let x2 = 0; x2 < w; x2++){ let s = 0, n = 0; for(let dy = -1; dy <= 1; dy++) for(let dx = -1; dx <= 1; dx++){ const yy = y+dy, xx = x2+dx; if(yy < 0 || xx < 0 || yy >= h || xx >= w) continue; s += p[yy*w+xx]; n++; } const v = s / n; pb[y*w+x2] = v; hist[Math.max(0, Math.min(255, v | 0))]++; }
-  const t = otsu(hist, N), r = Math.max(2, Math.round(Math.max(w, h) / 110));
-  let b = new Uint8Array(N); for(let i = 0; i < N; i++) b[i] = pb[i] > t ? 1 : 0;
-  b = morph(morph(b, w, h, r, true), w, h, r, false);
-  b = morph(morph(b, w, h, r, false), w, h, r, true);
-  const lab = new Int32Array(N), st = new Int32Array(N); let best = null, bestScore = 0, id = 0;
-  for(let s = 0; s < N; s++){
-    if(!b[s] || lab[s]) continue;
-    id++; let n = 0, top = 0, edge = 0, sx = 0, sy = 0; st[top++] = s; lab[s] = id;
-    while(top){
-      const q = st[--top], px = q % w, py = (q - px) / w; n++; sx += px; sy += py;
-      if(px === 0 || py === 0 || px === w-1 || py === h-1) edge++;
-      if(px > 0 && b[q-1] && !lab[q-1]){ lab[q-1] = id; st[top++] = q-1; }
-      if(px < w-1 && b[q+1] && !lab[q+1]){ lab[q+1] = id; st[top++] = q+1; }
-      if(py > 0 && b[q-w] && !lab[q-w]){ lab[q-w] = id; st[top++] = q-w; }
-      if(py < h-1 && b[q+w] && !lab[q+w]){ lab[q+w] = id; st[top++] = q+w; }
+  const r = Math.max(2, Math.round(Math.max(w, h) / 110)), lab = new Int32Array(N), st = new Int32Array(N);
+  let idc = 0;
+  // tìm vùng tốt nhất trong ảnh nhị phân b (chỉ xét điểm nằm trong vùng cha nếu có)
+  const pick = b => {
+    let best = null, bestScore = 0;
+    for(let s = 0; s < N; s++){
+      if(!b[s] || lab[s] > base) continue;
+      const id = ++idc; let n = 0, top = 0, edge = 0, sx = 0, sy = 0, sum = 0; st[top++] = s; lab[s] = id;
+      while(top){
+        const q = st[--top], px = q % w, py = (q - px) / w; n++; sx += px; sy += py; sum += pb[q];
+        if(px === 0 || py === 0 || px === w-1 || py === h-1) edge++;
+        if(px > 0 && b[q-1] && lab[q-1] <= base){ lab[q-1] = id; st[top++] = q-1; }
+        if(px < w-1 && b[q+1] && lab[q+1] <= base){ lab[q+1] = id; st[top++] = q+1; }
+        if(py > 0 && b[q-w] && lab[q-w] <= base){ lab[q-w] = id; st[top++] = q-w; }
+        if(py < h-1 && b[q+w] && lab[q+w] <= base){ lab[q+w] = id; st[top++] = q+w; }
+      }
+      if(n < N*0.03) continue;
+      const off = Math.hypot(sx/n - w/2, sy/n - h/2) / Math.hypot(w/2, h/2), ef = edge / (2*(w + h));
+      const score = n * (1 - 0.6*off) * (1 - 1.5*Math.min(.6, ef));
+      if(score > bestScore){ bestScore = score; best = {id, n, mean: sum / n, ef}; }
     }
-    if(n < N*0.03) continue;
-    const off = Math.hypot(sx/n - w/2, sy/n - h/2) / Math.hypot(w/2, h/2), ef = edge / (2*(w + h));
-    const score = n * (1 - 0.6*off) * (1 - 0.8*ef);
-    if(score > bestScore){ bestScore = score; best = {id, n}; }
+    return best;
+  };
+  let base = 0, mask = null, best = null;
+  for(let level = 0; level < 3; level++){
+    // ngưỡng Otsu trong vùng đang xét: tách phần sáng, ít màu nhất (giấy) khỏi phần còn lại (bàn, nền)
+    const hs = new Uint32Array(256); let cnt = 0;
+    for(let i = 0; i < N; i++) if(!mask || mask[i]){ hs[Math.max(0, Math.min(255, pb[i] | 0))]++; cnt++; }
+    const t = otsu(hs, cnt);
+    let b = new Uint8Array(N); for(let i = 0; i < N; i++) b[i] = (!mask || mask[i]) && pb[i] > t ? 1 : 0;
+    b = morph(morph(b, w, h, r, true), w, h, r, false);
+    b = morph(morph(b, w, h, r, false), w, h, r, true);
+    if(mask) for(let i = 0; i < N; i++) b[i] &= mask[i];
+    base = idc;
+    const c = pick(b);
+    if(!c) break;
+    if(best){ // chỉ đi sâu khi vùng con sáng hơn rõ và nhỏ hơn hẳn vùng cha
+      let rest = 0, rn = 0; for(let i = 0; i < N; i++) if(mask[i] && lab[i] !== c.id){ rest += pb[i]; rn++; }
+      if(!rn || c.mean - rest / rn < 28 || c.n > best.n * 0.9) break;
+      // vùng con phải nằm lọt trong vùng cha (giấy đặt trên bàn), có viền vùng cha ở ít nhất 3 phía
+      const bb = id => { let x0 = w, x1 = -1, y0 = h, y1 = -1; for(let i = 0; i < N; i++) if(id ? lab[i] === id : mask[i]){ const x = i % w, y = (i - x) / w; if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y; } return [x0, y0, x1, y1]; };
+      const P = bb(0), Q = bb(c.id), m = Math.max(w, h) * 0.03;
+      if([Q[0] - P[0], Q[1] - P[1], P[2] - Q[2], P[3] - Q[3]].filter(v => v > m).length < 3) break;
+    }
+    best = c;
+    mask = new Uint8Array(N); for(let i = 0; i < N; i++) mask[i] = lab[i] === c.id ? 1 : 0;
   }
   if(!best) return strict ? null : fullQuad(W, H);
   const bd = [];
-  for(let y = 0; y < h; y++) for(let x2 = 0; x2 < w; x2++){ const i = y*w + x2; if(lab[i] !== best.id) continue;
-    if(x2 === 0 || y === 0 || x2 === w-1 || y === h-1 || lab[i-1] !== best.id || lab[i+1] !== best.id || lab[i-w] !== best.id || lab[i+w] !== best.id) bd.push([x2 + .5, y + .5]); }
+  for(let y = 0; y < h; y++) for(let x2 = 0; x2 < w; x2++){ const i = y*w + x2; if(!mask[i]) continue;
+    if(x2 === 0 || y === 0 || x2 === w-1 || y === h-1 || !mask[i-1] || !mask[i+1] || !mask[i-w] || !mask[i+w]) bd.push([x2 + .5, y + .5]); }
   let q = maxQuad(hull(bd)); if(!q) return strict ? null : fullQuad(W, H);
   q = refine(order(q), pb, w, h);
   const s = 1 / k, quad = q.map(p => [Math.min(W, Math.max(0, p[0] * s)), Math.min(H, Math.max(0, p[1] * s))]);
@@ -1473,6 +1501,11 @@ if(location.hash === '#idtest') setTimeout(() => {
 
 drawHome();
 if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+// có bản mới: đang ở màn đầu thì tải lại ngay, đang làm dở thì báo
+if('serviceWorker' in navigator){ let once = false; navigator.serviceWorker.addEventListener('controllerchange', () => {
+  if(once) return; once = true;
+  if(!$('home').hidden && !S.pages.length) location.reload(); else toast('Đã có bản mới. Anh đóng và mở lại app để cập nhật.');
+}); }
 window.__scan = {detect, warp, enhance, makePdf, S, addFiles};
 }
 
