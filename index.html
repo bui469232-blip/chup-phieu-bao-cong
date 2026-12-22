@@ -116,6 +116,22 @@ input[type=range]{width:100%;accent-color:var(--brand2);height:32px}
 .sw{width:18px;height:18px;border-radius:50%;display:inline-block;border:1px solid rgba(0,0,0,.2);flex:none}
 .acts3{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;margin-top:16px}
 .acts3 button{font-size:14px;padding:8px 6px}
+#idcam{position:fixed;inset:0;background:#0b0b0b;color:#fff;display:flex;flex-direction:column;z-index:6}
+#idcam button{background:rgba(255,255,255,.14);color:#fff;border-color:transparent}
+#idcam .ctop button{border-radius:50%;width:48px;padding:0}
+.icbox{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#icVid{width:100%;height:100%;object-fit:contain;transform:scaleX(-1);touch-action:manipulation}
+.oval{position:absolute;left:50%;top:44%;width:52%;max-width:300px;aspect-ratio:3/4;transform:translate(-50%,-50%);border:3px dashed rgba(255,255,255,.75);border-radius:50%;pointer-events:none;box-shadow:0 0 0 999px rgba(0,0,0,.25)}
+#icRing{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border:2.5px solid #ffd34d;border-radius:50%;pointer-events:none}
+#icCount{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:120px;font-weight:700;color:#fff;text-shadow:0 4px 20px rgba(0,0,0,.6);pointer-events:none}
+#icMsg{text-align:center;font-size:14px;margin:8px 16px 0;min-height:20px}
+.icrow{display:flex;align-items:center;gap:10px;padding:4px 20px}.icrow span{font-size:14px}
+#idcam .cbot #icTimer,#idcam .cbot #icNative{font-size:13px;padding:8px 10px;border-radius:99px;min-height:42px}
+#idcam .cbot #icTimer{justify-self:start}#idcam .cbot #icNative{justify-self:end}
+#idcam #icShut{width:78px;height:78px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 5px rgba(255,255,255,.35);padding:0;min-height:0}
+#idcam #icShut:disabled{opacity:.5}
+.fx{margin-top:16px}.sl{display:grid;grid-template-columns:5.5em 1fr;align-items:center;gap:8px;font-size:14px;color:var(--mute);font-weight:600}
+#fxAuto[aria-pressed=true]{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-color:transparent}
 #busy{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:20}
 #busy div{background:var(--card);color:var(--ink);padding:18px 22px;border-radius:18px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:var(--sh)}
 .spin{width:24px;height:24px;border:3px solid var(--line);border-top-color:var(--brand2);border-radius:50%;animation:s .8s linear infinite}
@@ -159,7 +175,7 @@ input[type=range]{width:100%;accent-color:var(--brand2);height:32px}
       <div><svg viewBox="0 0 24 24"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h4"/></svg>Gộp PDF</div>
     </div>
     <p class="tip">Mẹo: chụp thấy đủ 4 góc phiếu, đủ sáng, tránh bóng tay che lên phiếu.</p>
-    <p class="ver">Bản 22/12/2026 · 22:40</p>
+    <p class="ver">Bản 22/12/2026 · 22:55</p>
   </div>
   <div id="list" hidden>
     <div class="sec"><div><b>Tài liệu đang làm</b><span id="cnt"></span></div><button id="bClear">Làm mới</button></div>
@@ -261,7 +277,8 @@ input[type=range]{width:100%;accent-color:var(--brand2);height:32px}
   <div id="idStart" class="card">
     <p class="lead">Chụp chân dung nhìn thẳng, thấy rõ mặt và hai vai. App tách nền ngay trên máy, ảnh không gửi đi đâu.</p>
     <div class="stack">
-      <button class="pri" id="idCamBtn"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7 18c1-2.5 3-3.5 5-3.5s4 1 5 3.5"/></svg>Chụp bằng camera trước</button>
+      <button class="pri" id="idLiveBtn"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7 18c1-2.5 3-3.5 5-3.5s4 1 5 3.5"/></svg>Chụp trong app (lấy nét, hẹn giờ)</button>
+      <button id="idCamBtn"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Dùng camera của máy</button>
       <button id="idPickBtn"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 9"/></svg>Chọn ảnh có sẵn</button>
     </div>
     <p class="tip">Mẹo: đứng trước tường trơn, đủ sáng, không đội mũ, nhờ người khác chụp ngang tầm mắt.</p>
@@ -274,6 +291,12 @@ input[type=range]{width:100%;accent-color:var(--brand2);height:32px}
     <label class="lbl">Cỡ ảnh</label><div class="chipz" id="idSize"></div>
     <label class="lbl">Phông nền</label><div class="chipz" id="idBg"></div>
     <label class="lbl">Trang phục</label><div class="chipz" id="idOut"></div>
+    <div class="card fx">
+      <div class="ch"><b>Làm đẹp</b><button id="fxAuto" aria-pressed="true">Tự cân màu</button></div>
+      <label class="sl"><span>Sáng</span><input type="range" id="fxBright" min="-30" max="50" step="1"></label>
+      <label class="sl"><span>Mịn da</span><input type="range" id="fxSmooth" min="0" max="100" step="1"></label>
+      <label class="sl"><span>Làm nét</span><input type="range" id="fxSharp" min="0" max="100" step="1"></label>
+    </div>
     <div class="acts3">
       <button class="pri" id="idSave"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Lưu ảnh</button>
       <button id="idSheetBtn"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="1"/><path d="M8 6h3v4H8zM13 6h3v4h-3zM8 13h3v4H8zM13 13h3v4h-3z"/></svg>Tờ in 10x15</button>
@@ -282,6 +305,18 @@ input[type=range]{width:100%;accent-color:var(--brand2);height:32px}
     <button id="idRetake" class="wide2">Chụp lại ảnh khác</button>
   </div>
 </main>
+</section>
+
+<section id="idcam" class="view" hidden>
+  <div class="ctop"><button id="icClose" aria-label="Đóng camera"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><b>Ảnh thẻ</b><span style="width:48px"></span></div>
+  <div class="icbox"><video id="icVid" playsinline muted></video><div class="oval" aria-hidden="true"></div><div id="icRing" hidden></div><div id="icCount" hidden>3</div></div>
+  <p id="icMsg"></p>
+  <div id="icExpRow" class="icrow" hidden><span>Sáng</span><input type="range" id="icExp" aria-label="Độ sáng camera"></div>
+  <div class="cbot">
+    <button id="icTimer" aria-pressed="true">Hẹn giờ 3 giây: Bật</button>
+    <button id="icShut" aria-label="Chụp"></button>
+    <button id="icNative">Camera của máy</button>
+  </div>
 </section>
 
 <div id="busy" hidden><div><span class="spin"></span><span id="busyT">Đang xử lý...</span></div></div>
@@ -312,7 +347,7 @@ const toBlob = (c, q) => new Promise((res, rej) => c.toBlob(b => b ? res(b) : re
 function pad(n){ return String(n).padStart(2, '0'); }
 function stamp(){ const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`; }
 function fname(p, ext){ return `phieu-bao-cong_${p.stamp}_trang-${p.n}.${ext}`; }
-function show(v){ if(v !== 'camv') closeCam(); for(const id of ['home','page','crop','camv','trans','idp']) $(id).hidden = id !== v; window.scrollTo(0, 0); }
+function show(v){ if(v !== 'camv') closeCam(); if(v !== 'idcam' && typeof icStop === 'function' && IC.stream) icStop(); for(const id of ['home','page','crop','camv','trans','idp','idcam']) $(id).hidden = id !== v; window.scrollTo(0, 0); }
 
 /* ---------- ảnh nguồn ---------- */
 async function srcCanvas(file){
@@ -1365,8 +1400,9 @@ async function idSegment(c){
   idSetData(c, cat, alpha);
 }
 function idSetData(c, cat, alpha){
-  Object.assign(ID, {src: c, cat, alpha, people: {}, zoom: 1, dx: 0, dy: 0}); $('idZoom').value = 100;
+  Object.assign(ID, {src: c, raw: c, cat, alpha, people: {}, zoom: 1, dx: 0, dy: 0}); $('idZoom').value = 100;
   if(!idMeasure()){ idMsg('Không thấy khuôn mặt. Anh chụp lại nhìn thẳng, đủ sáng, thấy rõ mặt và vai.'); return; }
+  idApplyFx();
   idMsg(''); $('idStart').hidden = true; $('idWork').hidden = false; idChips(); idRender();
 }
 function idFrame(){
@@ -1444,7 +1480,7 @@ function drawOutfit(x, type, g){
 function idRender(){
   if(!ID.src) return;
   const [cw, ch] = ID_SIZES[ID.size], W = Math.round(cw / 2.54 * 400), H = Math.round(ch / 2.54 * 400);
-  ID.out = idCompose(W, H);
+  ID.out = idSharpen(idCompose(W, H));
   const v = $('idCv'); v.width = W; v.height = H; v.getContext('2d').drawImage(ID.out, 0, 0);
   v.style.aspectRatio = `${cw} / ${ch}`;
 }
@@ -1487,6 +1523,106 @@ $('idSheetBtn').onclick = () => idExport('sheet');
 $('idShare').onclick = () => idExport('share');
 $('idBack').onclick = () => { drawHome(); show('home'); };
 $('bIdp').onclick = openIdp;
+/* ---------- ảnh thẻ: camera trước trong app (chạm lấy nét, chỉnh sáng, hẹn giờ) ---------- */
+const IC = {stream: null, track: null, caps: {}, timer: true, busy: false};
+function icStop(){ if(IC.stream) IC.stream.getTracks().forEach(t => t.stop()); IC.stream = IC.track = null; $('icVid').srcObject = null; }
+async function icOpen(){
+  show('idcam'); $('icMsg').textContent = 'Đang mở camera trước...'; $('icExpRow').hidden = true;
+  try{
+    const s = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: 'user', width: {ideal: 1920}, height: {ideal: 1440}}});
+    if($('idcam').hidden){ s.getTracks().forEach(t => t.stop()); return; }
+    IC.stream = s; IC.track = s.getVideoTracks()[0]; IC.caps = (IC.track.getCapabilities && IC.track.getCapabilities()) || {};
+    const adv = {}; if((IC.caps.focusMode || []).includes('continuous')) adv.focusMode = 'continuous';
+    if((IC.caps.exposureMode || []).includes('continuous')) adv.exposureMode = 'continuous';
+    if((IC.caps.whiteBalanceMode || []).includes('continuous')) adv.whiteBalanceMode = 'continuous';
+    if(Object.keys(adv).length) IC.track.applyConstraints({advanced: [adv]}).catch(() => {});
+    const ec = IC.caps.exposureCompensation;
+    if(ec && ec.max > ec.min){ const r = $('icExp'); r.min = ec.min; r.max = ec.max; r.step = ec.step || 0.1; r.value = 0; $('icExpRow').hidden = false; }
+    $('icVid').srcObject = s; await $('icVid').play();
+    $('icMsg').textContent = 'Đặt mặt vào khung, nhìn thẳng. Chạm vào mặt để lấy nét và đo sáng.';
+  }catch(e){ console.error(e); icStop(); $('icMsg').textContent = 'Không mở được camera trong app. Anh bấm Dùng camera của máy.'; }
+}
+$('icExp').addEventListener('input', () => { IC.track && IC.track.applyConstraints({advanced: [{exposureCompensation: +$('icExp').value}]}).catch(() => {}); });
+$('icVid').addEventListener('pointerup', e => {
+  if(!IC.track) return; const v = $('icVid'), r = v.getBoundingClientRect();
+  // ảnh xem trước bị lật gương, đổi lại toạ độ
+  const x = 1 - (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height, m = IC.caps, c = {pointsOfInterest: [{x, y}]};
+  if((m.focusMode || []).includes('single-shot')) c.focusMode = 'single-shot';
+  if((m.exposureMode || []).includes('single-shot')) c.exposureMode = 'single-shot';
+  IC.track.applyConstraints({advanced: [c]}).catch(() => {});
+  const ring = $('icRing'); ring.style.left = (e.clientX - r.left) + 'px'; ring.style.top = (e.clientY - r.top) + 'px'; ring.hidden = false;
+  setTimeout(() => { ring.hidden = true; }, 900);
+  setTimeout(() => { if(IC.track && (m.focusMode || []).includes('continuous')) IC.track.applyConstraints({advanced: [{focusMode: 'continuous', exposureMode: (m.exposureMode || []).includes('continuous') ? 'continuous' : undefined}]}).catch(() => {}); }, 3000);
+});
+$('icTimer').onclick = () => { IC.timer = !IC.timer; $('icTimer').setAttribute('aria-pressed', IC.timer); $('icTimer').textContent = IC.timer ? 'Hẹn giờ 3 giây: Bật' : 'Hẹn giờ: Tắt'; };
+async function icShoot(){
+  if(IC.busy || !IC.track) return; IC.busy = true; $('icShut').disabled = true;
+  try{
+    if(IC.timer) for(let n = 3; n > 0; n--){ $('icCount').textContent = n; $('icCount').hidden = false; await new Promise(r => setTimeout(r, 1000)); }
+    $('icCount').hidden = true; $('icMsg').textContent = 'Đang chụp, giữ yên...';
+    let blob = null;
+    if('ImageCapture' in window){
+      try{
+        const ic = new ImageCapture(IC.track); let o = {};
+        try{ const pc = await ic.getPhotoCapabilities(); if(pc.imageWidth && pc.imageWidth.max) o = {imageWidth: pc.imageWidth.max}; }catch(e){}
+        blob = await Promise.race([ic.takePhoto(o), new Promise((_, j) => setTimeout(() => j(new Error('timeout')), 5000))]);
+      }catch(e){ blob = null; }
+    }
+    if(!blob){ const v = $('icVid'), c = canvas(v.videoWidth, v.videoHeight); c.getContext('2d').drawImage(v, 0, 0); blob = await toBlob(c, 0.96); }
+    icStop(); show('idp'); await idLoad(blob);
+  }catch(e){ console.error(e); toast('Chụp chưa được, Anh thử lại.'); }
+  IC.busy = false; $('icShut').disabled = false; $('icCount').hidden = true;
+}
+$('icShut').onclick = icShoot;
+$('icClose').onclick = () => { icStop(); show('idp'); };
+$('icNative').onclick = () => { icStop(); show('idp'); $('idCam').click(); };
+
+/* ---------- ảnh thẻ: làm đẹp (tự cân màu, sáng, mịn da) và làm nét khi xuất ---------- */
+const FX = {auto: true, bright: 10, smooth: 35, sharp: 45};
+function idApplyFx(){
+  const raw = ID.raw, W = raw.width, H = raw.height, c = canvas(W, H), x = ctx2(c);
+  x.drawImage(raw, 0, 0);
+  const id = x.getImageData(0, 0, W, H), d = id.data, N = W*H;
+  // 1. tự cân màu: kéo giãn từng kênh theo vùng người (bỏ 0,5% điểm tối và sáng nhất), trộn 60%
+  if(FX.auto){
+    const hs = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)]; let n = 0;
+    for(let i = 0; i < N; i++) if(ID.alpha[i] > 128){ hs[0][d[i*4]]++; hs[1][d[i*4+1]]++; hs[2][d[i*4+2]]++; n++; }
+    if(n > 1000){
+      const lut = hs.map(h => { let a = 0, lo = 0, hi = 255; for(let v = 0; v < 256; v++){ a += h[v]; if(a < n*.005) lo = v; if(a < n*.995) hi = v; }
+        if(hi - lo < 80){ const m = (hi + lo) / 2; lo = Math.max(0, m - 40); hi = Math.min(255, m + 40); }
+        return Uint8ClampedArray.from({length: 256}, (_, v) => v*.4 + ((v - lo) / (hi - lo) * 255)*.6); });
+      for(let i = 0; i < N; i++){ d[i*4] = lut[0][d[i*4]]; d[i*4+1] = lut[1][d[i*4+1]]; d[i*4+2] = lut[2][d[i*4+2]]; }
+    }
+  }
+  // 2. sáng: nâng vùng tối, giữ vùng sáng
+  if(FX.bright){ const g = 1 - FX.bright / 100 * 0.7, lut = Uint8ClampedArray.from({length: 256}, (_, v) => 255 * Math.pow(v / 255, g)); for(let i = 0; i < N*4; i++) if((i & 3) !== 3) d[i] = lut[d[i]]; }
+  x.putImageData(id, 0, 0);
+  // 3. mịn da: làm mờ riêng vùng da, giữ nguyên chỗ đổi màu mạnh (mắt, mày, môi, tóc)
+  if(FX.smooth > 0 && 'filter' in x){
+    const r = Math.max(2, Math.round(ID.face.fw * 0.022)), bl = canvas(W, H), bx = ctx2(bl);
+    bx.filter = `blur(${r}px)`; bx.drawImage(c, 0, 0); bx.filter = 'none';
+    const b = bx.getImageData(0, 0, W, H).data, o = x.getImageData(0, 0, W, H), od = o.data, s = FX.smooth / 100 * 0.9, sg2 = 2 * 20 * 20;
+    for(let i = 0; i < N; i++){
+      const k = ID.cat[i]; if(k !== 2 && k !== 3) continue;
+      const j = i*4, df = (Math.abs(od[j] - b[j]) + Math.abs(od[j+1] - b[j+1]) + Math.abs(od[j+2] - b[j+2])) / 3, w = s * Math.exp(-df*df / sg2);
+      od[j] += (b[j] - od[j]) * w; od[j+1] += (b[j+1] - od[j+1]) * w; od[j+2] += (b[j+2] - od[j+2]) * w;
+    }
+    x.putImageData(o, 0, 0);
+  }
+  ID.src = c; ID.people = {};
+}
+function idSharpen(c){
+  if(!FX.sharp) return c;
+  const W = c.width, H = c.height, x = ctx2(c), id = x.getImageData(0, 0, W, H), d = id.data, s = new Uint8ClampedArray(d), a = FX.sharp / 100 * 0.9, row = W*4;
+  for(let y = 1; y < H - 1; y++) for(let x2 = 1; x2 < W - 1; x2++){ const i = (y*W + x2)*4; for(let ch = 0; ch < 3; ch++){ const k = i + ch, v = s[k]; d[k] = v + a * (4*v - s[k-4] - s[k+4] - s[k-row] - s[k+row]); } }
+  x.putImageData(id, 0, 0); return c;
+}
+let fxT = 0;
+function fxChanged(){ clearTimeout(fxT); fxT = setTimeout(() => { if(!ID.raw) return; idApplyFx(); idRender(); }, 120); }
+$('fxAuto').onclick = () => { FX.auto = !FX.auto; $('fxAuto').setAttribute('aria-pressed', FX.auto); fxChanged(); };
+for(const [id, k] of [['fxBright', 'bright'], ['fxSmooth', 'smooth'], ['fxSharp', 'sharp']]){ $(id).value = FX[k]; $(id).addEventListener('input', () => { FX[k] = +$(id).value; k === 'sharp' ? idRender() : fxChanged(); }); }
+$('idLiveBtn').onclick = icOpen;
+
 // thử nghiệm nội bộ: #idtest dựng một người giả để xem trang phục
 if(location.hash === '#idtest') setTimeout(() => {
   const W = 600, H = 800, c = canvas(W, H), x = c.getContext('2d'), m = canvas(W, H), y = m.getContext('2d', {willReadFrequently: true});
