@@ -175,7 +175,7 @@ input[type=range]{width:100%;accent-color:var(--brand2);height:32px}
       <div><svg viewBox="0 0 24 24"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h4"/></svg>Gộp PDF</div>
     </div>
     <p class="tip">Mẹo: chụp thấy đủ 4 góc phiếu, đủ sáng, tránh bóng tay che lên phiếu.</p>
-    <p class="ver">Bản 22/12/2026 · 23:00</p>
+    <p class="ver">Bản 22/12/2026 · 23:10</p>
   </div>
   <div id="list" hidden>
     <div class="sec"><div><b>Tài liệu đang làm</b><span id="cnt"></span></div><button id="bClear">Làm mới</button></div>
@@ -1583,12 +1583,13 @@ function idApplyFx(){
   const raw = ID.raw, W = raw.width, H = raw.height, c = canvas(W, H), x = ctx2(c);
   x.drawImage(raw, 0, 0);
   const id = x.getImageData(0, 0, W, H), d = id.data, N = W*H;
-  // 1. tự cân màu: cân trắng nhẹ (xám trung bình) + kéo giãn độ sáng chung cho cả 3 kênh, có giới hạn để mặt không bị cháy trắng
+  // 1. tự cân màu: cân trắng theo các điểm gần trắng/xám (tường, áo trắng), chỉ chỉnh nhẹ; kéo giãn độ sáng chung, có giới hạn để mặt không cháy trắng
   if(FX.auto){
     const sum = [0, 0, 0], hl = new Uint32Array(256); let n = 0;
-    for(let i = 0; i < N; i++){ const j = i*4, l = (d[j]*77 + d[j+1]*150 + d[j+2]*29) >> 8; hl[l]++; if(l > 30 && l < 230){ sum[0] += d[j]; sum[1] += d[j+1]; sum[2] += d[j+2]; n++; } }
+    for(let i = 0; i < N; i++){ const j = i*4, r = d[j], g = d[j+1], b = d[j+2], l = (r*77 + g*150 + b*29) >> 8; hl[l]++;
+      if(l > 120 && l < 245 && Math.max(r, g, b) - Math.min(r, g, b) < 28){ sum[0] += r; sum[1] += g; sum[2] += b; n++; } }
     let a = 0, lo = 0, hi = 255; for(let v = 0; v < 256; v++){ a += hl[v]; if(a < N*.005) lo = v; if(a < N*.995) hi = v; }
-    const gm = n ? (sum[0] + sum[1] + sum[2]) / 3 : 1, gain = sum.map(v => n ? 1 + (Math.min(1.15, Math.max(.88, gm / v)) - 1) * .7 : 1);
+    const gm = (sum[0] + sum[1] + sum[2]) / 3, ok = n > N*.02, gain = sum.map(v => ok ? 1 + (Math.min(1.08, Math.max(.93, gm / v)) - 1) * .6 : 1);
     const nLo = lo * .4, nHi = hi < 250 ? hi + (250 - hi) * .6 : hi, k = Math.min(1.35, (nHi - nLo) / Math.max(40, hi - lo));
     const lut = gain.map(g => Uint8ClampedArray.from({length: 256}, (_, v) => nLo + (v * g - lo) * k));
     for(let i = 0; i < N; i++){ d[i*4] = lut[0][d[i*4]]; d[i*4+1] = lut[1][d[i*4+1]]; d[i*4+2] = lut[2][d[i*4+2]]; }
