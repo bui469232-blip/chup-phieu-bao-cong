@@ -102,6 +102,17 @@ select:focus-visible,textarea:focus-visible{outline:3px solid var(--brand2);outl
 .ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.ch b{font-size:17px}.ch button{min-height:40px;font-size:14px;padding:6px 12px}
 .row3{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:10px}
 .wide2{width:100%;margin-top:10px}
+.lead{margin:0 0 14px;font-size:15px;color:var(--mute)}
+.idpv{display:flex;justify-content:center;margin-top:14px}
+#idCv{width:min(62vw,280px);height:auto;border-radius:6px;box-shadow:var(--sh);touch-action:none;background:#fff}
+.hint2{text-align:center;font-size:13px;color:var(--mute);margin:8px 0 4px}
+input[type=range]{width:100%;accent-color:var(--brand2);height:32px}
+.chipz{display:flex;flex-wrap:wrap;gap:8px}
+.chipz button{min-height:42px;border-radius:99px;font-size:14px;padding:6px 14px}
+.chipz button[aria-pressed=true]{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-color:transparent}
+.sw{width:18px;height:18px;border-radius:50%;display:inline-block;border:1px solid rgba(0,0,0,.2);flex:none}
+.acts3{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;margin-top:16px}
+.acts3 button{font-size:14px;padding:8px 6px}
 #busy{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:20}
 #busy div{background:var(--card);color:var(--ink);padding:18px 22px;border-radius:18px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:var(--sh)}
 .spin{width:24px;height:24px;border:3px solid var(--line);border-top-color:var(--brand2);border-radius:50%;animation:s .8s linear infinite}
@@ -132,11 +143,12 @@ select:focus-visible,textarea:focus-visible{outline:3px solid var(--brand2);outl
       <rect x="18" y="63" width="96" height="4" rx="2" fill="#d8663c"/>
     </svg>
     <h2>Chụp phiếu, ra ảnh thẳng và rõ chữ</h2>
-    <p>Khung bám theo phiếu, tự chụp khi máy yên và nét. Chụm 2 ngón để zoom, chạm để lấy nét. Chụp nhiều trang gộp 1 PDF. Dịch chữ nước ngoài sang tiếng Việt.</p>
+    <p>Khung bám theo phiếu, tự chụp khi máy yên và nét. Chụm 2 ngón để zoom, chạm để lấy nét. Chụp nhiều trang gộp 1 PDF. Dịch chữ nước ngoài sang tiếng Việt. Chụp ảnh thẻ, đổi nền, chọn trang phục.</p>
     <div class="stack">
       <button class="pri" id="bCam"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Chụp phiếu</button>
       <button id="bPick"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 9"/></svg>Chọn ảnh từ máy</button>
       <button id="bTrans"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h8M8 3v2M5.5 5c0 4 3 7 6.5 8M10.5 5c0 4-2.5 7-6.5 9"/><path d="M13 21l4-10 4 10M14.5 17.5h5"/></svg>Dịch chữ nước ngoài</button>
+      <button id="bIdp"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7 18c1-2.5 3-3.5 5-3.5s4 1 5 3.5"/></svg>Chụp ảnh thẻ 3x4, 4x6</button>
     </div>
     <div class="feats">
       <div><svg viewBox="0 0 24 24"><path d="M4 4h6M4 4v6M20 20h-6M20 20v-6M4 20l16-16"/></svg>Tự cắt thẳng</div>
@@ -234,6 +246,40 @@ select:focus-visible,textarea:focus-visible{outline:3px solid var(--brand2);outl
 </main>
 </section>
 
+<section id="idp" class="view" hidden>
+<div class="appbar"><div class="in">
+  <button class="ib" id="idBack" aria-label="Quay lại"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <b>Ảnh thẻ 3x4, 4x6</b>
+</div></div>
+<main>
+  <input id="idCam" type="file" accept="image/*" capture="user" hidden>
+  <input id="idPick" type="file" accept="image/*" hidden>
+  <div id="idStart" class="card">
+    <p class="lead">Chụp chân dung nhìn thẳng, thấy rõ mặt và hai vai. App tách nền ngay trên máy, ảnh không gửi đi đâu.</p>
+    <div class="stack">
+      <button class="pri" id="idCamBtn"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7 18c1-2.5 3-3.5 5-3.5s4 1 5 3.5"/></svg>Chụp bằng camera trước</button>
+      <button id="idPickBtn"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 9"/></svg>Chọn ảnh có sẵn</button>
+    </div>
+    <p class="tip">Mẹo: đứng trước tường trơn, đủ sáng, không đội mũ, nhờ người khác chụp ngang tầm mắt.</p>
+  </div>
+  <p id="idMsg" class="prog" hidden></p>
+  <div id="idWork" hidden>
+    <div class="idpv"><canvas id="idCv" aria-label="Ảnh thẻ, kéo để dời vị trí"></canvas></div>
+    <p class="hint2">Kéo ảnh để dời, dùng thanh trượt để phóng to thu nhỏ</p>
+    <input type="range" id="idZoom" min="80" max="130" value="100" aria-label="Phóng to thu nhỏ">
+    <label class="lbl">Cỡ ảnh</label><div class="chipz" id="idSize"></div>
+    <label class="lbl">Phông nền</label><div class="chipz" id="idBg"></div>
+    <label class="lbl">Trang phục</label><div class="chipz" id="idOut"></div>
+    <div class="acts3">
+      <button class="pri" id="idSave"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Lưu ảnh</button>
+      <button id="idSheetBtn"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="1"/><path d="M8 6h3v4H8zM13 6h3v4h-3zM8 13h3v4H8zM13 13h3v4h-3z"/></svg>Tờ in 10x15</button>
+      <button id="idShare"><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>Gửi</button>
+    </div>
+    <button id="idRetake" class="wide2">Chụp lại ảnh khác</button>
+  </div>
+</main>
+</section>
+
 <div id="busy" hidden><div><span class="spin"></span><span id="busyT">Đang xử lý...</span></div></div>
 <div id="sheet" hidden><div id="sheetIn"></div></div>
 <div id="toast" hidden></div>
@@ -262,7 +308,7 @@ const toBlob = (c, q) => new Promise((res, rej) => c.toBlob(b => b ? res(b) : re
 function pad(n){ return String(n).padStart(2, '0'); }
 function stamp(){ const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`; }
 function fname(p, ext){ return `phieu-bao-cong_${p.stamp}_trang-${p.n}.${ext}`; }
-function show(v){ if(v !== 'camv') closeCam(); for(const id of ['home','page','crop','camv','trans']) $(id).hidden = id !== v; window.scrollTo(0, 0); }
+function show(v){ if(v !== 'camv') closeCam(); for(const id of ['home','page','crop','camv','trans','idp']) $(id).hidden = id !== v; window.scrollTo(0, 0); }
 
 /* ---------- ảnh nguồn ---------- */
 async function srcCanvas(file){
@@ -1129,6 +1175,224 @@ for(const id of ['trCam', 'trPick']) $(id).addEventListener('change', async e =>
 });
 $('bTrans').onclick = () => openTrans(null, 'home');
 $('bTrans1').onclick = () => { const p = S.pages[S.cur]; if(p) openTrans(p.outBlob, 'page'); };
+
+/* ---------- ảnh thẻ 3x4, 4x6: tách nền ngay trên máy, đổi nền, ghép trang phục ---------- */
+const ID = {seg: null, src: null, cat: null, alpha: null, face: null, skin: '#d9a98a', size: '3x4', bg: '#ffffff', outfit: 'none', zoom: 1, dx: 0, dy: 0, people: {}, out: null, sx: 0};
+const ID_SIZES = {'3x4': [3, 4], '4x6': [4, 6]};
+const ID_BGS = [['#ffffff', 'Trắng'], ['#3f87d9', 'Xanh dương'], ['#9fc9ef', 'Xanh nhạt'], ['#d9dde2', 'Xám']];
+const ID_OUTFITS = [['none', 'Giữ áo của mình'], ['m-suit', 'Nam: vest, cà vạt'], ['m-shirt', 'Nam: sơ mi trắng'], ['f-suit', 'Nữ: vest'], ['f-shirt', 'Nữ: sơ mi trắng']];
+const SEG_VER = '0.10.14', SEG_MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite';
+function idMsg(t){ $('idMsg').textContent = t || ''; $('idMsg').hidden = !t; }
+function chipRow(box, items, cur, onPick, swatch){
+  box.textContent = '';
+  for(const [k, t] of items){
+    const b = document.createElement('button'); b.setAttribute('aria-pressed', k === cur);
+    if(swatch){ const s = document.createElement('i'); s.className = 'sw'; s.style.background = k; b.append(s); }
+    b.append(t); b.onclick = () => onPick(k); box.append(b);
+  }
+}
+function idChips(){
+  chipRow($('idSize'), [['3x4', '3 x 4 cm'], ['4x6', '4 x 6 cm']], ID.size, k => { ID.size = k; idChips(); idRender(); });
+  chipRow($('idBg'), ID_BGS, ID.bg, k => { ID.bg = k; idChips(); idRender(); }, true);
+  chipRow($('idOut'), ID_OUTFITS, ID.outfit, k => { ID.outfit = k; idChips(); idRender(); });
+}
+function openIdp(){ show('idp'); idChips(); }
+async function getSeg(){
+  if(ID.seg) return ID.seg;
+  idMsg('Đang tải bộ tách nền (lần đầu khoảng 16 MB, nên dùng wifi)...');
+  const v = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${SEG_VER}/vision_bundle.mjs`);
+  const fs = await v.FilesetResolver.forVisionTasks(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${SEG_VER}/wasm`);
+  const opt = d => ({baseOptions: {modelAssetPath: SEG_MODEL, delegate: d}, runningMode: 'IMAGE', outputCategoryMask: true, outputConfidenceMasks: true});
+  try{ ID.seg = await v.ImageSegmenter.createFromOptions(fs, opt('GPU')); }
+  catch(e){ ID.seg = await v.ImageSegmenter.createFromOptions(fs, opt('CPU')); }
+  return ID.seg;
+}
+// đo khuôn mặt, màu da từ lớp tách được: 1 tóc, 2 da người, 3 da mặt, 4 quần áo, 5 phụ kiện
+function idMeasure(){
+  const W = ID.src.width, H = ID.src.height, c = ID.cat, d = ctx2(ID.src).getImageData(0, 0, W, H).data;
+  let x0 = W, x1 = -1, y0 = H, y1 = -1, top = H, n = 0, r = 0, g = 0, b = 0;
+  for(let y = 0; y < H; y++) for(let x = 0; x < W; x++){
+    const k = c[y*W + x];
+    if(k === 3){ if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y; const i = (y*W + x)*4; r += d[i]; g += d[i+1]; b += d[i+2]; n++; }
+    if((k === 1 || k === 3) && y < top) top = y;
+  }
+  if(n < W*H*0.004) return false;
+  ID.face = {x0, x1, y0, y1, top, cx: (x0 + x1) / 2, fw: x1 - x0, fh: y1 - y0};
+  ID.skin = `rgb(${r/n*.92|0},${g/n*.9|0},${b/n*.9|0})`;
+  // bề rộng vai thật ở ngang vai (nếu đo được)
+  const sy = Math.min(H - 1, Math.round(y1 + ID.face.fh * 0.42)); let L = -1, R = -1;
+  for(let x = 0; x < W; x++){ if(ID.alpha[sy*W + x] > 128){ if(L < 0) L = x; R = x; } }
+  const hw = (R - L) / 2, fw = ID.face.fw;
+  ID.face.hw = L >= 0 && hw > fw * 0.8 && hw < fw * 1.8 ? hw : fw * 1.35;
+  return true;
+}
+function idPerson(noClothes){
+  const key = noClothes ? 'nc' : 'all'; if(ID.people[key]) return ID.people[key];
+  const W = ID.src.width, H = ID.src.height, c = canvas(W, H), x = ctx2(c);
+  x.drawImage(ID.src, 0, 0);
+  const id = x.getImageData(0, 0, W, H), d = id.data, chin = ID.face.y1;
+  for(let p = 0; p < W*H; p++){
+    let a = ID.alpha[p];
+    if(noClothes && (ID.cat[p] === 4 || ID.cat[p] === 5) && (p / W | 0) > chin) a = 0;
+    d[p*4 + 3] = a;
+  }
+  x.putImageData(id, 0, 0);
+  return ID.people[key] = c;
+}
+async function idLoad(file){
+  try{
+    busy('Đang mở ảnh...'); await tick();
+    const im = await createImageBitmap(file, {imageOrientation: 'from-image'}).catch(() => decode(file));
+    const w0 = im.width || im.naturalWidth, h0 = im.height || im.naturalHeight, k = Math.min(1, 1400 / Math.max(w0, h0));
+    const c = canvas(Math.round(w0 * k), Math.round(h0 * k)); ctx2(c).drawImage(im, 0, 0, c.width, c.height);
+    busy(); await idSegment(c);
+  }catch(e){ busy(); console.error(e); idMsg('Chưa xử lý được ảnh. Anh kiểm tra mạng rồi thử lại.'); }
+}
+async function idSegment(c){
+  $('idWork').hidden = true;
+  const seg = await getSeg();
+  idMsg('Đang tách nền...'); await tick();
+  const r = seg.segment(c), W = c.width, H = c.height;
+  const cat = r.categoryMask.getAsUint8Array().slice(), bgc = r.confidenceMasks[0].getAsFloat32Array();
+  const alpha = new Uint8ClampedArray(W*H);
+  for(let i = 0; i < W*H; i++){ const a = 1 - bgc[i]; alpha[i] = a <= .12 ? 0 : a >= .88 ? 255 : (a - .12) / .76 * 255; }
+  r.close && r.close();
+  idSetData(c, cat, alpha);
+}
+function idSetData(c, cat, alpha){
+  Object.assign(ID, {src: c, cat, alpha, people: {}, zoom: 1, dx: 0, dy: 0}); $('idZoom').value = 100;
+  if(!idMeasure()){ idMsg('Không thấy khuôn mặt. Anh chụp lại nhìn thẳng, đủ sáng, thấy rõ mặt và vai.'); return; }
+  idMsg(''); $('idStart').hidden = true; $('idWork').hidden = false; idChips(); idRender();
+}
+function idFrame(){
+  const [cw, ch] = ID_SIZES[ID.size], f = ID.face, headH = f.y1 - f.top;
+  const PH = headH / 0.6 / ID.zoom, PW = PH * cw / ch;
+  return {x0: f.cx - PW / 2 - ID.dx * PW, y0: f.top - 0.12 * PH - ID.dy * PH, PW, PH};
+}
+function idCompose(W, H){
+  const out = canvas(W, H), x = out.getContext('2d'), fr = idFrame(), s = W / fr.PW, f = ID.face;
+  x.fillStyle = ID.bg; x.fillRect(0, 0, W, H);
+  x.save(); x.scale(s, s); x.translate(-fr.x0, -fr.y0); x.imageSmoothingQuality = 'high';
+  const dress = ID.outfit !== 'none';
+  if(dress){ // lót màu da vùng cổ, phòng khi áo cũ bị bỏ để lộ nền
+    x.fillStyle = ID.skin; x.beginPath();
+    x.moveTo(f.cx - f.fw*.28, f.y1 - f.fh*.15); x.lineTo(f.cx + f.fw*.28, f.y1 - f.fh*.15);
+    x.lineTo(f.cx + f.fw*.32, f.y1 + f.fh*.45); x.lineTo(f.cx - f.fw*.32, f.y1 + f.fh*.45); x.fill();
+  }
+  x.drawImage(idPerson(dress), 0, 0);
+  if(dress) drawOutfit(x, ID.outfit, {cx: f.cx, chin: f.y1, fw: f.fw, fh: f.fh, hw: f.hw, bottom: fr.y0 + fr.PH + 10});
+  x.restore();
+  return out;
+}
+function drawOutfit(x, type, g){
+  const {cx, chin, fw, fh, hw, bottom} = g, ny = chin + fh*.1, sy = chin + fh*.42, nw = fw*.3;
+  const side = (m) => { // nửa thân áo, m = -1 trái, 1 phải
+    return [[cx + m*nw, ny], [cx + m*nw*1.2, sy - fh*.05, cx + m*hw*.8, sy], [cx + m*hw*1.02, sy + fh*.06, cx + m*hw*1.05, sy + fh*.35], [cx + m*hw*1.1, bottom]];
+  };
+  const body = (vDepth) => { // thân áo, cổ khoét chữ V sâu vDepth
+    const p = new Path2D(), L = side(-1), R = side(1);
+    p.moveTo(cx, ny + vDepth); p.lineTo(...L[0]); p.quadraticCurveTo(...L[1]); p.quadraticCurveTo(...L[2]); p.lineTo(...L[3]);
+    p.lineTo(...R[3]); p.lineTo(R[2][2], R[2][3]); p.quadraticCurveTo(R[2][0], R[2][1], R[1][2], R[1][3]); p.quadraticCurveTo(R[1][0], R[1][1], ...R[0]); p.closePath();
+    return p;
+  };
+  const grad = (c1, c2) => { const gr = x.createLinearGradient(cx - hw, sy, cx + hw, bottom); gr.addColorStop(0, c1); gr.addColorStop(.5, c2); gr.addColorStop(1, c1); return gr; };
+  const female = type[0] === 'f', suit = type.endsWith('suit');
+  // áo sơ mi trắng
+  x.fillStyle = grad('#e6e9ee', '#ffffff'); x.fill(body(fh*(female ? .2 : .14)));
+  x.strokeStyle = 'rgba(0,0,0,.12)'; x.lineWidth = fw*.012; x.stroke(body(fh*(female ? .2 : .14)));
+  // cổ áo sơ mi
+  for(const m of [-1, 1]){
+    const p = new Path2D();
+    if(female){ p.moveTo(cx + m*nw*1.12, ny - fh*.03); p.quadraticCurveTo(cx + m*nw*1.5, ny + fh*.12, cx + m*nw*.15, ny + fh*.22); p.quadraticCurveTo(cx + m*nw*.6, ny + fh*.08, cx + m*nw*1.12, ny - fh*.03); }
+    else { p.moveTo(cx + m*nw*1.15, ny - fh*.05); p.lineTo(cx + m*nw*.05, ny + fh*.16); p.lineTo(cx + m*nw*1.3, ny + fh*.13); p.closePath(); }
+    x.fillStyle = '#fbfcfd'; x.fill(p); x.strokeStyle = 'rgba(0,0,0,.18)'; x.lineWidth = fw*.012; x.stroke(p);
+  }
+  if(type === 'm-suit'){ // cà vạt
+    const t = new Path2D();
+    t.moveTo(cx - fw*.08, ny + fh*.12); t.lineTo(cx + fw*.08, ny + fh*.12); t.lineTo(cx + fw*.055, ny + fh*.24); t.lineTo(cx - fw*.055, ny + fh*.24); t.closePath();
+    t.moveTo(cx - fw*.055, ny + fh*.24); t.lineTo(cx + fw*.055, ny + fh*.24); t.lineTo(cx + fw*.12, sy + fh*.95); t.lineTo(cx, sy + fh*1.08); t.lineTo(cx - fw*.12, sy + fh*.95); t.closePath();
+    const tg = x.createLinearGradient(cx - fw*.1, 0, cx + fw*.1, 0); tg.addColorStop(0, '#5e1622'); tg.addColorStop(.5, '#8c2333'); tg.addColorStop(1, '#5e1622');
+    x.fillStyle = tg; x.fill(t);
+  }
+  if(!suit){ // hàng cúc
+    x.fillStyle = 'rgba(0,0,0,.18)';
+    for(let k = 0; k < 4; k++){ x.beginPath(); x.arc(cx, ny + fh*(female ? .34 : .3) + k*fh*.32, fw*.022, 0, 7); x.fill(); }
+    return;
+  }
+  // áo vest: thân ngoài khoét chữ V sâu tới ngực
+  const vY = sy + fh*(female ? .75 : .9), dark = female ? '#1c1d22' : '#1b2230';
+  const jk = new Path2D(), L = side(-1), R = side(1), ox = nw*1.25;
+  jk.moveTo(cx, vY); jk.lineTo(cx - ox, ny + fh*.02); jk.quadraticCurveTo(cx - nw*1.5, sy - fh*.06, L[1][2], L[1][3]); jk.quadraticCurveTo(...L[2]); jk.lineTo(...L[3]);
+  jk.lineTo(...R[3]); jk.lineTo(R[2][2], R[2][3]); jk.quadraticCurveTo(R[2][0], R[2][1], R[1][2], R[1][3]); jk.quadraticCurveTo(cx + nw*1.5, sy - fh*.06, cx + ox, ny + fh*.02); jk.closePath();
+  x.fillStyle = grad(dark, female ? '#34363e' : '#33405a'); x.fill(jk);
+  // ve áo
+  for(const m of [-1, 1]){
+    const p = new Path2D();
+    p.moveTo(cx + m*ox, ny + fh*.02);
+    if(female){ p.quadraticCurveTo(cx + m*hw*.55, sy + fh*.2, cx + m*fw*.02, vY); p.quadraticCurveTo(cx + m*hw*.3, sy + fh*.05, cx + m*ox, ny + fh*.02); }
+    else { p.lineTo(cx + m*hw*.5, sy + fh*.18); p.lineTo(cx + m*hw*.42, sy + fh*.3); p.lineTo(cx + m*fw*.02, vY); p.closePath(); }
+    x.fillStyle = 'rgba(255,255,255,.07)'; x.fill(p); x.strokeStyle = 'rgba(255,255,255,.22)'; x.lineWidth = fw*.012; x.stroke(p);
+  }
+  x.fillStyle = 'rgba(255,255,255,.35)';
+  for(const k of [0, 1]){ x.beginPath(); x.arc(cx, vY + fh*.22 + k*fh*.45, fw*.028, 0, 7); x.fill(); }
+}
+function idRender(){
+  if(!ID.src) return;
+  const [cw, ch] = ID_SIZES[ID.size], W = Math.round(cw / 2.54 * 400), H = Math.round(ch / 2.54 * 400);
+  ID.out = idCompose(W, H);
+  const v = $('idCv'); v.width = W; v.height = H; v.getContext('2d').drawImage(ID.out, 0, 0);
+  v.style.aspectRatio = `${cw} / ${ch}`;
+}
+function idSheet(){
+  const DPI = 300, cm = v => Math.round(v / 2.54 * DPI), W = cm(10), H = cm(15), [cw, ch] = ID_SIZES[ID.size];
+  const cols = ID.size === '3x4' ? 3 : 2, rows = ID.size === '3x4' ? 3 : 2, gap = 0.25;
+  const tw = cols*cw + (cols - 1)*gap, th = rows*ch + (rows - 1)*gap, ox = (10 - tw) / 2, oy = (15 - th) / 2;
+  const c = canvas(W, H), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+  for(let r = 0; r < rows; r++) for(let k = 0; k < cols; k++){
+    const X = cm(ox + k*(cw + gap)), Y = cm(oy + r*(ch + gap)), w = cm(cw), h = cm(ch);
+    x.drawImage(ID.out, X, Y, w, h); x.strokeStyle = '#c9c9c9'; x.lineWidth = 1; x.strokeRect(X - .5, Y - .5, w + 1, h + 1);
+  }
+  return c;
+}
+async function idExport(kind){
+  if(!ID.out) return;
+  const sheet = kind !== 'one', c = sheet ? idSheet() : ID.out, blob = await toBlob(c, 0.95);
+  const name = `anh-the-${ID.size}${sheet ? '_to-in-10x15' : ''}_${stamp()}.jpg`;
+  if(kind === 'share'){
+    const f = new File([await toBlob(ID.out, 0.95)], `anh-the-${ID.size}_${stamp()}.jpg`, {type: 'image/jpeg'});
+    try{ if(navigator.canShare && navigator.canShare({files: [f]})){ await navigator.share({files: [f]}); return; } }catch(e){ if(e && e.name === 'AbortError') return; }
+  }
+  const n = await saveFiles([{name, blob}]);
+  if(n > 0) toast(sheet ? 'Đã lưu tờ in 10x15 vào máy' : 'Đã lưu ảnh thẻ vào máy');
+}
+// kéo để dời, thanh trượt để phóng to
+(() => {
+  const v = $('idCv'); let st = null;
+  v.addEventListener('pointerdown', e => { if(!ID.src) return; v.setPointerCapture(e.pointerId); st = {x: e.clientX, y: e.clientY, dx: ID.dx, dy: ID.dy, w: v.clientWidth, h: v.clientHeight}; });
+  v.addEventListener('pointermove', e => { if(!st) return; ID.dx = st.dx + (e.clientX - st.x) / st.w; ID.dy = st.dy + (e.clientY - st.y) / st.h; idRender(); });
+  const end = () => { st = null; }; v.addEventListener('pointerup', end); v.addEventListener('pointercancel', end);
+  $('idZoom').addEventListener('input', () => { ID.zoom = $('idZoom').value / 100; idRender(); });
+})();
+$('idCamBtn').onclick = () => $('idCam').click();
+$('idPickBtn').onclick = () => $('idPick').click();
+$('idRetake').onclick = () => { $('idWork').hidden = true; $('idStart').hidden = false; ID.src = null; idMsg(''); };
+for(const id of ['idCam', 'idPick']) $(id).addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if(f) idLoad(f); });
+$('idSave').onclick = () => idExport('one');
+$('idSheetBtn').onclick = () => idExport('sheet');
+$('idShare').onclick = () => idExport('share');
+$('idBack').onclick = () => { drawHome(); show('home'); };
+$('bIdp').onclick = openIdp;
+// thử nghiệm nội bộ: #idtest dựng một người giả để xem trang phục
+if(location.hash === '#idtest') setTimeout(() => {
+  const W = 600, H = 800, c = canvas(W, H), x = c.getContext('2d'), m = canvas(W, H), y = m.getContext('2d', {willReadFrequently: true});
+  const paint = (ctx, col, fn) => { ctx.fillStyle = col; ctx.beginPath(); fn(ctx); ctx.fill(); };
+  const shapes = [[1, '#2b1d16', '#010000', g => g.ellipse(300, 250, 115, 135, 0, 0, 7)], [4, '#4a7a3a', '#040000', g => { g.moveTo(100, 800); g.quadraticCurveTo(110, 520, 300, 500); g.quadraticCurveTo(490, 520, 500, 800); }], [2, '#d6a07f', '#020000', g => g.rect(255, 380, 90, 150)], [3, '#e2b293', '#030000', g => g.ellipse(300, 290, 92, 118, 0, 0, 7)]];
+  x.fillStyle = '#8a8f7a'; x.fillRect(0, 0, W, H); y.fillStyle = '#000'; y.fillRect(0, 0, W, H);
+  for(const [, col, code, fn] of shapes){ paint(x, col, fn); paint(y, code, fn); }
+  const d = y.getImageData(0, 0, W, H).data, cat = new Uint8Array(W*H), al = new Uint8ClampedArray(W*H);
+  for(let i = 0; i < W*H; i++){ cat[i] = d[i*4]; al[i] = d[i*4] ? 255 : 0; }
+  openIdp(); idSetData(c, cat, al);
+}, 300);
 
 drawHome();
 if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
