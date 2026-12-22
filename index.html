@@ -175,7 +175,7 @@ input[type=range]{width:100%;accent-color:var(--brand2);height:32px}
       <div><svg viewBox="0 0 24 24"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h4"/></svg>Gộp PDF</div>
     </div>
     <p class="tip">Mẹo: chụp thấy đủ 4 góc phiếu, đủ sáng, tránh bóng tay che lên phiếu.</p>
-    <p class="ver">Bản 22/12/2026 · 22:55</p>
+    <p class="ver">Bản 22/12/2026 · 23:00</p>
   </div>
   <div id="list" hidden>
     <div class="sec"><div><b>Tài liệu đang làm</b><span id="cnt"></span></div><button id="bClear">Làm mới</button></div>
@@ -1583,16 +1583,15 @@ function idApplyFx(){
   const raw = ID.raw, W = raw.width, H = raw.height, c = canvas(W, H), x = ctx2(c);
   x.drawImage(raw, 0, 0);
   const id = x.getImageData(0, 0, W, H), d = id.data, N = W*H;
-  // 1. tự cân màu: kéo giãn từng kênh theo vùng người (bỏ 0,5% điểm tối và sáng nhất), trộn 60%
+  // 1. tự cân màu: cân trắng nhẹ (xám trung bình) + kéo giãn độ sáng chung cho cả 3 kênh, có giới hạn để mặt không bị cháy trắng
   if(FX.auto){
-    const hs = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)]; let n = 0;
-    for(let i = 0; i < N; i++) if(ID.alpha[i] > 128){ hs[0][d[i*4]]++; hs[1][d[i*4+1]]++; hs[2][d[i*4+2]]++; n++; }
-    if(n > 1000){
-      const lut = hs.map(h => { let a = 0, lo = 0, hi = 255; for(let v = 0; v < 256; v++){ a += h[v]; if(a < n*.005) lo = v; if(a < n*.995) hi = v; }
-        if(hi - lo < 80){ const m = (hi + lo) / 2; lo = Math.max(0, m - 40); hi = Math.min(255, m + 40); }
-        return Uint8ClampedArray.from({length: 256}, (_, v) => v*.4 + ((v - lo) / (hi - lo) * 255)*.6); });
-      for(let i = 0; i < N; i++){ d[i*4] = lut[0][d[i*4]]; d[i*4+1] = lut[1][d[i*4+1]]; d[i*4+2] = lut[2][d[i*4+2]]; }
-    }
+    const sum = [0, 0, 0], hl = new Uint32Array(256); let n = 0;
+    for(let i = 0; i < N; i++){ const j = i*4, l = (d[j]*77 + d[j+1]*150 + d[j+2]*29) >> 8; hl[l]++; if(l > 30 && l < 230){ sum[0] += d[j]; sum[1] += d[j+1]; sum[2] += d[j+2]; n++; } }
+    let a = 0, lo = 0, hi = 255; for(let v = 0; v < 256; v++){ a += hl[v]; if(a < N*.005) lo = v; if(a < N*.995) hi = v; }
+    const gm = n ? (sum[0] + sum[1] + sum[2]) / 3 : 1, gain = sum.map(v => n ? 1 + (Math.min(1.15, Math.max(.88, gm / v)) - 1) * .7 : 1);
+    const nLo = lo * .4, nHi = hi < 250 ? hi + (250 - hi) * .6 : hi, k = Math.min(1.35, (nHi - nLo) / Math.max(40, hi - lo));
+    const lut = gain.map(g => Uint8ClampedArray.from({length: 256}, (_, v) => nLo + (v * g - lo) * k));
+    for(let i = 0; i < N; i++){ d[i*4] = lut[0][d[i*4]]; d[i*4+1] = lut[1][d[i*4+1]]; d[i*4+2] = lut[2][d[i*4+2]]; }
   }
   // 2. sáng: nâng vùng tối, giữ vùng sáng
   if(FX.bright){ const g = 1 - FX.bright / 100 * 0.7, lut = Uint8ClampedArray.from({length: 256}, (_, v) => 255 * Math.pow(v / 255, g)); for(let i = 0; i < N*4; i++) if((i & 3) !== 3) d[i] = lut[d[i]]; }
