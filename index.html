@@ -245,6 +245,7 @@ canvas.pad{width:100%;height:220px;background:#fff;border:2px dashed var(--line)
 .prow .x{min-height:42px;min-width:42px;padding:0;border-radius:10px}
 .prow.off{opacity:.75}
 .inp.unsure,select.unsure{background:#fff4c2;border-color:#e0b400;color:#1b1715}
+.linkb{background:none;border:0;color:var(--brand2);min-height:40px;padding:4px 2px;font-size:14px;text-decoration:underline}
 .warnb{background:#fff4c2;color:#5a4500;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:10px}
 </style>
 </head>
@@ -344,6 +345,7 @@ canvas.pad{width:100%;height:220px;background:#fff;border:2px dashed var(--line)
     <div class="row2 mt" id="tbZoom" hidden><button data-z="-1">Thu nhỏ</button><button data-z="1">Phóng to</button></div>
     <button class="pri wide2" id="tbRead" hidden><svg class="i" viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M8 10h8M8 14h5"/></svg>Đọc chữ viết tay vào bảng</button>
     <p class="hint3" id="tbImgHint">Chọn trang sổ vừa quét để nhìn và nhập cho nhanh.</p>
+    <button class="linkb" id="tbKey">Khoá đọc chữ Gemini</button>
   </div>
   <div class="card">
     <div class="ch"><b>Sản lượng giao bán</b><span class="hint3">m² từng ca</span></div>
@@ -1749,7 +1751,7 @@ const ID = {seg: null, src: null, cat: null, alpha: null, face: null, skin: '#d9
 const ID_SIZES = {'3x4': [3, 4], '4x6': [4, 6]};
 const ID_BGS = [['#ffffff', 'Trắng'], ['#3f87d9', 'Xanh dương'], ['#9fc9ef', 'Xanh nhạt'], ['#d9dde2', 'Xám']];
 const ID_OUTFITS = [['none', 'Giữ áo của mình'], ['m-suit', 'Nam: vest, cà vạt'], ['m-shirt', 'Nam: sơ mi trắng'], ['f-suit', 'Nữ: vest'], ['f-shirt', 'Nữ: sơ mi trắng']];
-const APP_VER = '23/12/2026 · 11:50';
+const APP_VER = '23/12/2026 · 12:30';
 $('appVer').textContent = 'Đất Việt Scan · Bản ' + APP_VER;
 const SEG_VER = '0.10.14', SEG_MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite';
 function idMsg(t){ $('idMsg').textContent = t || ''; $('idMsg').hidden = !t; }
@@ -2580,12 +2582,13 @@ function tbSetImg(blob){
 }
 $('tbZoom').onclick = e => { const z = +(e.target.closest('button')?.dataset.z || 0); if(!z) return; tbZ = Math.min(4, Math.max(1, tbZ + z * .75)); $('tbImg').style.width = (tbZ * 100) + '%'; };
 $('tbRead').onclick = () => readHandwriting();
+$('tbKey').onclick = () => gemKeySheet();
 
 // đọc chữ viết tay: chờ Anh chọn dịch vụ đọc; app chỉ gửi ảnh khi Anh đã dán khoá của mình
 async function readHandwriting(){
   if(!tbBlob){ toast('Anh chọn ảnh trang sổ trước đã.'); return; }
   const fn = window.__hwReader;
-  if(!fn){ sheet(s => { s.append(el('h3', 'Đọc chữ viết tay'), el('p', 'Phần đọc chữ viết tay đang được làm. Trong lúc chờ, Anh nhìn ảnh sổ phía trên và gõ số vào bảng.')); }); return; }
+  if(!ls('gemKey')){ gemKeySheet(() => readHandwriting()); return; }
   busy('Đang đọc trang sổ...'); await tick();
   let res; try{ res = await fn(tbBlob, TB); }catch(e){ busy(); toast(e?.message || 'Chưa đọc được trang sổ.'); return; }
   busy(); tbMerge(res);
@@ -2686,6 +2689,96 @@ $('tbXls').onclick = async () => {
   const n = await saveFiles([{name, blob}]);
   toast(n > 0 ? `Đã lưu ${name} vào Tải xuống. Anh gửi qua Zalo từ mục File.` : 'Chưa lưu được file Excel ở đây.');
 };
+
+
+/* ---------- đọc chữ viết tay bằng Gemini (khoá của Anh, chỉ lưu trên máy) ---------- */
+const GEM = 'https://generativelanguage.googleapis.com/v1beta';
+async function gemFetch(path, key, body){
+  const r = await fetch(GEM + path, {method: body ? 'POST' : 'GET', headers: {'x-goog-api-key': key, ...(body ? {'Content-Type': 'application/json'} : {})}, body: body ? JSON.stringify(body) : undefined});
+  let j = null; try{ j = await r.json(); }catch(e){}
+  if(!r.ok){
+    const m = (j && j.error && (j.error.status || j.error.message)) || '';
+    if(r.status === 400 && /key/i.test(m)) throw new Error('Khoá Gemini chưa đúng. Anh dán lại khoá giúp Em.');
+    if(r.status === 403) throw new Error('Khoá Gemini chưa được phép dùng. Anh tạo khoá mới trong Google AI Studio.');
+    if(r.status === 429) throw new Error('Gói miễn phí đang hết lượt. Anh đợi một lúc rồi bấm đọc lại.');
+    if(r.status >= 500) throw new Error('Máy chủ Gemini đang bận. Anh bấm đọc lại sau ít phút.');
+    throw new Error('Gemini báo lỗi ' + r.status + '. Anh thử lại giúp Em.');
+  }
+  return j;
+}
+async function gemModel(key){
+  const c = ls('gemModel'); if(c) return c;
+  let best = 'gemini-3.8-flash';
+  try{
+    const j = await gemFetch('/models?pageSize=200', key), ok = (j.models || []).filter(m => (m.supportedGenerationMethods || ['generateContent']).includes('generateContent'))
+      .map(m => m.name.replace(/^models\//, '')).filter(n => /^gemini-[\d.]+-flash$/.test(n));
+    const ver = n => n.match(/^gemini-([\d.]+)/)[1].split('.').map(Number);
+    ok.sort((a, b) => { const x = ver(a), y = ver(b); for(let i = 0; i < 3; i++){ if((y[i] || 0) !== (x[i] || 0)) return (y[i] || 0) - (x[i] || 0); } return 0; });
+    if(ok.length) best = ok[0];
+  }catch(e){ if(/Khoá/.test(e.message)) throw e; }
+  ls('gemModel', best); return best;
+}
+async function b64jpeg(blob){
+  const c = await srcCanvas(blob), k = Math.min(1, 2200 / Math.max(c.width, c.height)), o = canvas(Math.round(c.width * k), Math.round(c.height * k));
+  o.getContext('2d').drawImage(c, 0, 0, o.width, o.height);
+  const b = await toBlob(o, .9), buf = new Uint8Array(await b.arrayBuffer()); let s = '';
+  for(let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+function gemPrompt(T){
+  const names = T.rows.filter(r => r.ten).map(r => `${r.to} | ${r.ten} | ${r.vt || ''}`).join('\n');
+  return `Đây là ảnh một trang sổ báo công (chấm công) viết tay bằng tiếng Việt của bộ phận ${T.dept}, ngày ${dmy(T.date, '/')}.
+Hãy đọc từng dòng người trên trang sổ và trả về DUY NHẤT một đối tượng JSON, không kèm chữ nào khác, theo mẫu:
+{"rows":[{"ten":"họ tên như trong sổ","to":"GCNL|Tạo hình|Sơ chế|","vt":"vị trí, mã công việc","tt":"X|CN|F","gio":"số giờ làm","them":"số giờ làm thêm","gc":"ghi chú","khong_chac":["tên các trường đọc chưa chắc"]}],"sl":[{"ca":["ca1","ca2","ca3"],"khong_chac":[0,1,2]}]}
+Quy tắc bắt buộc, vì số liệu dùng để tính lương:
+- Chép đúng chữ số như viết trong sổ. Không đoán, không tự tính, không tự điền.
+- Ô bỏ trống thì để "". Chữ nào nhòe, khó đọc hoặc có thể đọc hai cách thì vẫn ghi cách đọc khả dĩ nhất và đưa tên trường đó vào "khong_chac".
+- tt: "X" nếu người đó đi làm, "CN" nếu sổ ghi nghỉ hoặc CN, "F" nếu sổ ghi F hoặc vắng.
+- "to" chỉ ghi khi sổ có tên tổ hoặc tiêu đề tổ; không rõ thì để "".
+- Giữ đúng thứ tự dòng trong sổ. Không bỏ sót người nào.
+- "sl" chỉ điền khi trang có bảng sản lượng 3 ca (m²) của dây chuyền I, II; nếu không có thì để [].
+${names ? 'Danh sách tên đã biết (Tổ | Họ tên | Vị trí), dùng để nhận ra chữ viết tắt hoặc chữ khó đọc, nhưng chỉ ghi người thật sự có trong ảnh:\n' + names : ''}`;
+}
+function gemParse(txt){
+  const a = txt.indexOf('{'), b = txt.lastIndexOf('}'); if(a < 0 || b < a) throw new Error('Gemini trả lời không đúng dạng. Anh bấm đọc lại giúp Em.');
+  const j = JSON.parse(txt.slice(a, b + 1)), F = ['ten', 'to', 'vt', 'tt', 'gio', 'them', 'gc'];
+  const toOk = t => TB_TO.find(x => ascii(x).toLowerCase() === ascii(t || '').toLowerCase()) || '';
+  const rows = (j.rows || []).filter(r => r && (r.ten || r.gio || r.them)).map(r => {
+    const u = {}; for(const k of r.khong_chac || []) if(F.includes(k)) u[k] = true;
+    let tt = String(r.tt || 'X').toUpperCase(); const ta = ascii(tt).toLowerCase(); if(/nghi|^cn/.test(ta)) tt = 'CN'; else if(/vang|^f$/.test(ta)) tt = 'F'; if(!['X', 'CN', 'F'].includes(tt)){ tt = 'X'; u.tt = true; }
+    const o = {ten: String(r.ten || '').trim(), vt: String(r.vt || '').trim(), tt, gio: String(r.gio ?? '').trim(), them: String(r.them ?? '').trim(), gc: String(r.gc || '').trim(), unsure: u};
+    const to = toOk(r.to); if(to) o.to = to;
+    return o;
+  });
+  const sl = (j.sl || []).slice(0, 2).map(s => { const un = [false, false, false]; for(const i of s.khong_chac || []) if(i >= 0 && i < 3) un[i] = true; return {ca: (s.ca || []).slice(0, 3).map(v => String(v ?? '').trim()), unsure: un}; });
+  return {rows, sl};
+}
+window.__hwReader = async (blob, T) => {
+  const key = ls('gemKey'); if(!key){ gemKeySheet(() => readHandwriting()); throw new Error('Anh dán khoá Gemini trước, rồi bấm đọc lại.'); }
+  const model = await gemModel(key), data = await b64jpeg(blob);
+  let j;
+  try{ j = await gemFetch(`/models/${model}:generateContent`, key, {contents: [{parts: [{inline_data: {mime_type: 'image/jpeg', data}}, {text: gemPrompt(T)}]}], generationConfig: {temperature: 0}}); }
+  catch(e){ if(/lỗi 404/.test(e.message)){ ls('gemModel', ''); try{ localStorage.removeItem('gemModel'); }catch(_){} } throw e; }
+  const txt = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
+  if(!txt) throw new Error('Gemini chưa trả lời được trang này. Anh chụp lại rõ hơn rồi thử lại.');
+  return gemParse(txt);
+};
+function gemKeySheet(after){
+  sheet(s => {
+    s.append(el('h3', 'Khoá đọc chữ Gemini'));
+    const has = !!ls('gemKey');
+    s.append(el('p', has ? 'Máy này đã có khoá. Anh có thể dán khoá mới để thay, hoặc xoá khoá.' : 'Dán khoá Gemini của Anh vào ô dưới. Khoá chỉ lưu trên máy này, app chỉ dùng khi Anh bấm đọc trang sổ.'));
+    const ol = el('ol'); ['Mở Google AI Studio bằng nút dưới, đăng nhập Gmail của Anh.', 'Bấm Create API key (Tạo khoá), rồi bấm chép khoá.', 'Quay lại đây, dán vào ô, bấm Lưu khoá.'].forEach(t => ol.append(el('li', t)));
+    s.append(ol);
+    const go = el('button', 'Mở Google AI Studio'); go.className = 'wide2'; go.onclick = () => window.open('https://aistudio.google.com/apikey', '_blank', 'noopener');
+    const i = inp('', {placeholder: 'Dán khoá vào đây', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'Khoá Gemini'}); i.style.marginTop = '10px';
+    const sv = el('button', 'Lưu khoá'); sv.className = 'pri wide2';
+    sv.onclick = () => { const k = i.value.trim(); if(k.length < 20){ toast('Khoá chưa đủ, Anh dán lại cả khoá.'); return; } ls('gemKey', k); try{ localStorage.removeItem('gemModel'); }catch(e){} $('sheet').hidden = true; toast('Đã lưu khoá trên máy'); after && after(); };
+    s.append(go, i, sv);
+    if(has){ const del = el('button', 'Xoá khoá khỏi máy'); del.className = 'wide2'; del.onclick = () => { try{ localStorage.removeItem('gemKey'); localStorage.removeItem('gemModel'); }catch(e){} $('sheet').hidden = true; toast('Đã xoá khoá'); }; s.append(del); }
+    s.append(el('p', 'Lưu ý: ở gói miễn phí, Google có thể dùng ảnh gửi lên để cải thiện sản phẩm của họ.'));
+  });
+}
 
 /* ---------- nút ở màn đầu, màn trang ---------- */
 $('bKeep').onclick = () => saveDoc();
