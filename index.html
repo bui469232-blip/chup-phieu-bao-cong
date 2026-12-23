@@ -54,6 +54,11 @@ main{max-width:720px;margin:0 auto;padding:0 16px 24px}
 .fcard b{font-size:18px;margin-top:12px;line-height:1.25}
 .fcard small{font-size:13px;color:var(--mute);font-weight:500;line-height:1.4;margin-top:4px}
 .fcard .chev{position:absolute;top:18px;right:12px;width:20px;height:20px;color:var(--mute)}
+.brandc{position:relative;margin:14px 0 0;border-radius:22px;overflow:hidden;box-shadow:0 10px 28px rgba(143,52,32,.18);aspect-ratio:4/3;background:#d9c4b8}
+.brandc>img{display:block;width:100%;height:100%;object-fit:cover}
+.brandc figcaption{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:12px;padding:40px 16px 14px;background:linear-gradient(to top,rgba(20,8,4,.78),rgba(20,8,4,0));color:#fff}
+.brandc figcaption img{width:48px;height:48px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3);flex:none}
+.brandc b{display:block;font-size:18px;line-height:1.2}.brandc small{display:block;font-size:13px;opacity:.9}
 .tipc{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin-top:12px;font-size:14px;color:var(--mute)}
 .tipc svg.i{color:var(--brand2);width:20px;height:20px;margin-top:1px}
 .tip{font-size:14px;color:var(--mute);margin:14px 4px 0}
@@ -282,7 +287,10 @@ canvas.pad{width:100%;height:220px;background:#fff;border:2px dashed var(--line)
       <button class="fcard" id="bIdp"><span class="fi"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7 18c1-2.5 3-3.5 5-3.5s4 1 5 3.5"/></svg></span><b>Ảnh thẻ</b><small>3x4, 4x6, đổi nền, trang phục, làm đẹp</small><svg class="i chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
       <button class="fcard w" id="bQr"><span class="fi"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z"/><path d="M14 14h2v2h-2zM18 14h2M14 18h2v2M18 18h2v2"/></svg></span><span class="tx"><b>Quét QR, mã vạch</b><small>Đọc mã trên hàng hoá, hoá đơn, giấy tờ</small></span><svg class="i chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
     </div>
-    <div class="tipc"><svg class="i" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span>Chụp nơi đủ sáng, thấy đủ 4 góc phiếu, tránh bóng tay che lên phiếu. Ảnh xử lý ngay trên máy.</span></div>
+    <figure class="brandc">
+      <img src="cong-trinh.jpg" alt="Công trình lát gạch Cotto Granite đỏ chấm bi của Gốm Đất Việt" loading="lazy" width="960" height="720">
+      <figcaption><img src="logo-gdv.png" alt="Logo Gốm Đất Việt" width="48" height="48"><span><b>Gốm Đất Việt</b><small>Cotto Granite đỏ chấm bi · GDV5050-CG02</small></span></figcaption>
+    </figure>
     <p class="ver foot" id="appVer"></p>
   </div>
 </main>
@@ -1751,7 +1759,7 @@ const ID = {seg: null, src: null, cat: null, alpha: null, face: null, skin: '#d9
 const ID_SIZES = {'3x4': [3, 4], '4x6': [4, 6]};
 const ID_BGS = [['#ffffff', 'Trắng'], ['#3f87d9', 'Xanh dương'], ['#9fc9ef', 'Xanh nhạt'], ['#d9dde2', 'Xám']];
 const ID_OUTFITS = [['none', 'Giữ áo của mình'], ['m-suit', 'Nam: vest, cà vạt'], ['m-shirt', 'Nam: sơ mi trắng'], ['f-suit', 'Nữ: vest'], ['f-shirt', 'Nữ: sơ mi trắng']];
-const APP_VER = '23/12/2026 · 12:50';
+const APP_VER = '23/12/2026 · 13:35';
 $('appVer').textContent = 'Đất Việt Scan · Bản ' + APP_VER;
 const SEG_VER = '0.10.14', SEG_MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite';
 function idMsg(t){ $('idMsg').textContent = t || ''; $('idMsg').hidden = !t; }
