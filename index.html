@@ -1751,7 +1751,7 @@ const ID = {seg: null, src: null, cat: null, alpha: null, face: null, skin: '#d9
 const ID_SIZES = {'3x4': [3, 4], '4x6': [4, 6]};
 const ID_BGS = [['#ffffff', 'Trắng'], ['#3f87d9', 'Xanh dương'], ['#9fc9ef', 'Xanh nhạt'], ['#d9dde2', 'Xám']];
 const ID_OUTFITS = [['none', 'Giữ áo của mình'], ['m-suit', 'Nam: vest, cà vạt'], ['m-shirt', 'Nam: sơ mi trắng'], ['f-suit', 'Nữ: vest'], ['f-shirt', 'Nữ: sơ mi trắng']];
-const APP_VER = '23/12/2026 · 12:30';
+const APP_VER = '23/12/2026 · 12:35';
 $('appVer').textContent = 'Đất Việt Scan · Bản ' + APP_VER;
 const SEG_VER = '0.10.14', SEG_MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite';
 function idMsg(t){ $('idMsg').textContent = t || ''; $('idMsg').hidden = !t; }
@@ -2780,6 +2780,8 @@ function gemKeySheet(after){
   });
 }
 
+// thử nội bộ (#hwtest): giả một kết quả đọc để xem màn soát, không gọi Google
+if(location.hash === '#hwtest'){ ls('gemKey', 'thu-noi-bo-khong-phai-khoa-that-0000'); window.__hwReader = async () => ({rows: [{ten: 'Người Thử Hai', vt: 'MC', tt: 'X', gio: '8', them: '3', gc: '', unsure: {them: true}}, {ten: 'Người Mới Năm', to: 'Sơ chế', vt: 'VHM', tt: 'X', gio: '8', them: '', gc: '', unsure: {}}, {ten: 'Người Thử Bốn', vt: 'VS', tt: 'CN', gio: '', them: '', gc: 'nghỉ ốm', unsure: {}}], sl: [{ca: ['4090', '4O84', '3662'], unsure: [false, true, false]}]}); }
 /* ---------- nút ở màn đầu, màn trang ---------- */
 $('bKeep').onclick = () => saveDoc();
 $('bLib').onclick = () => openLib();
