@@ -1566,7 +1566,8 @@ function tlDraw(){
     let lines = [p.vi];
     if(tw + 2*pad > bw){ lines = tlWrap(x, p.vi, bw - 2*pad); bh = Math.max(bh, lines.length * fs * 1.15 + 2*pad); }
     x.fillStyle = `rgb(${bg[1]},${bg[2]},${bg[3]})`; x.beginPath(); x.roundRect ? x.roundRect(bx, by, bw, bh, 3*px) : x.rect(bx, by, bw, bh); x.fill();
-    x.fillStyle = bgLight ? '#111' : '#fff'; x.textBaseline = 'middle';
+    const fg = bgLight ? lo : hi; // giữ màu chữ gốc (ví dụ tiêu đề đỏ) nếu đủ tương phản với nền
+    x.fillStyle = Math.abs(fg[0] - bg[0]) > 90 ? `rgb(${fg[1]},${fg[2]},${fg[3]})` : (bgLight ? '#111' : '#fff'); x.textBaseline = 'middle';
     if(lines.length === 1) x.fillText(p.vi, bx + pad, by + bh / 2);
     else lines.forEach((l, i) => x.fillText(l, bx + pad, by + pad + fs * .575 + i * fs * 1.15));
   }
@@ -1592,7 +1593,7 @@ const ID = {seg: null, src: null, cat: null, alpha: null, face: null, skin: '#d9
 const ID_SIZES = {'3x4': [3, 4], '4x6': [4, 6]};
 const ID_BGS = [['#ffffff', 'Trắng'], ['#3f87d9', 'Xanh dương'], ['#9fc9ef', 'Xanh nhạt'], ['#d9dde2', 'Xám']];
 const ID_OUTFITS = [['none', 'Giữ áo của mình'], ['m-suit', 'Nam: vest, cà vạt'], ['m-shirt', 'Nam: sơ mi trắng'], ['f-suit', 'Nữ: vest'], ['f-shirt', 'Nữ: sơ mi trắng']];
-const APP_VER = '23/12/2026 · 09:45';
+const APP_VER = '23/12/2026 · 09:55';
 $('appVer').textContent = 'Đất Việt Scan · Bản ' + APP_VER;
 const SEG_VER = '0.10.14', SEG_MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite';
 function idMsg(t){ $('idMsg').textContent = t || ''; $('idMsg').hidden = !t; }
