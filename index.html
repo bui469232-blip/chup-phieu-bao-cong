@@ -272,7 +272,7 @@ canvas.pad{width:100%;height:220px;background:#fff;border:2px dashed var(--line)
   <div id="list" hidden>
     <div class="sec"><div><b>Tài liệu đang làm</b><span id="cnt"></span></div><div class="secb"><button id="bSel">Chọn</button><button id="bClear">Làm mới</button></div></div>
     <div class="meta" id="meta">
-      <label class="fl">Loại<select id="mKind"></select></label>
+      <label class="fl">Đầu mục<select id="mKind"></select></label>
       <label class="fl">Tổ<select id="mTeam"></select></label>
       <label class="fl full">Ngày<input type="date" id="mDate" class="inp"></label>
       <p class="nm" id="mName"></p>
@@ -281,8 +281,15 @@ canvas.pad{width:100%;height:220px;background:#fff;border:2px dashed var(--line)
   </div>
   <div class="hero lift" id="hero">
     <p class="hello">Chọn việc cần làm</p>
+    <div class="fscan">
+      <div class="fh"><span class="fi"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><div><b>Chụp ảnh</b><small>Tự bắt mép, cắt thẳng, rõ chữ. Chụp xong chọn đầu mục rồi Lưu kho</small></div></div>
+      <div class="fb">
+        <button class="onb" id="bCam"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Chụp</button>
+        <button class="ghost" id="bPick"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 9"/></svg>Chọn ảnh</button>
+      </div>
+    </div>
     <div class="fgrid">
-      <button class="fcard w hot" id="bLib"><span class="fi"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3"/></svg></span><span class="tx"><b>Kho ảnh công việc</b><small>Chụp, lưu ảnh theo từng đầu mục công việc</small></span><svg class="i chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+      <button class="fcard w" id="bLib"><span class="fi"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3"/></svg></span><span class="tx"><b>Kho ảnh công việc</b><small>Xem, tìm ảnh đã lưu theo từng đầu mục</small></span><svg class="i chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
       <button class="fcard" id="bTrans"><span class="fi"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h8M8 3v2M5.5 5c0 4 3 7 6.5 8M10.5 5c0 4-2.5 7-6.5 9"/><path d="M13 21l4-10 4 10M14.5 17.5h5"/></svg></span><b>Dịch chữ</b><small>Chữ nước ngoài sang tiếng Việt, đọc to</small><svg class="i chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
       <button class="fcard" id="bIdp"><span class="fi"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7 18c1-2.5 3-3.5 5-3.5s4 1 5 3.5"/></svg></span><b>Ảnh thẻ</b><small>3x4, 4x6, đổi nền, trang phục, làm đẹp</small><svg class="i chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
       <button class="fcard w" id="bQr"><span class="fi"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z"/><path d="M14 14h2v2h-2zM18 14h2M14 18h2v2M18 18h2v2"/></svg></span><span class="tx"><b>Quét QR, mã vạch</b><small>Đọc mã trên hàng hoá, hoá đơn, giấy tờ</small></span><svg class="i chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
@@ -1762,7 +1769,7 @@ const ID = {seg: null, src: null, cat: null, alpha: null, face: null, skin: '#d9
 const ID_SIZES = {'3x4': [3, 4], '4x6': [4, 6]};
 const ID_BGS = [['#ffffff', 'Trắng'], ['#3f87d9', 'Xanh dương'], ['#9fc9ef', 'Xanh nhạt'], ['#d9dde2', 'Xám']];
 const ID_OUTFITS = [['none', 'Giữ áo của mình'], ['m-suit', 'Nam: vest, cà vạt'], ['m-shirt', 'Nam: sơ mi trắng'], ['f-suit', 'Nữ: vest'], ['f-shirt', 'Nữ: sơ mi trắng']];
-const APP_VER = '23/12/2026 · 15:15';
+const APP_VER = '23/12/2026 · 15:30';
 $('appVer').textContent = 'Đất Việt Scan · Bản ' + APP_VER;
 const SEG_VER = '0.10.14', SEG_MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite';
 function idMsg(t){ $('idMsg').textContent = t || ''; $('idMsg').hidden = !t; }
@@ -2269,6 +2276,8 @@ function dmSheet(){
 }
 $('lbEdit').onclick = () => dmSheet();
 const lbUse = () => { if(!LB.folder) return; META.kind = LB.folder; ls('kind', LB.folder); META.date = today(); metaUI(); };
+$('bCam').onclick = () => openCam();
+$('bPick').onclick = () => $('pick').click();
 $('lbCam').onclick = () => { lbUse(); openCam(); };
 $('lbPick').onclick = () => { lbUse(); $('pick').click(); };
 function docPages(d){ return d.pages.map(pg => ({outBlob: pg.out, ow: pg.ow, oh: pg.oh})); }
