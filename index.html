@@ -152,6 +152,22 @@ input[type=range]{width:100%;accent-color:var(--brand2);height:32px}
 #idcam #icShut:disabled{opacity:.5}
 .fx{margin-top:16px}.sl{display:grid;grid-template-columns:5.5em 1fr;align-items:center;gap:8px;font-size:14px;color:var(--mute);font-weight:600}
 #fxAuto[aria-pressed=true]{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-color:transparent}
+#trlive{position:fixed;inset:0;background:#0b0b0b;color:#fff;display:flex;flex-direction:column;z-index:6}
+#trlive button{background:rgba(255,255,255,.14);color:#fff;border-color:transparent}
+#trlive .ctop button{border-radius:50%;width:48px;padding:0}
+#tlLang{width:auto;min-height:40px;padding:6px 10px;border-radius:99px;background:rgba(255,255,255,.14);color:#fff;border:0;font-size:14px;font-weight:600}
+#tlLang option{color:#111}
+.tlbox{position:relative;flex:1;min-height:0;overflow:hidden;background:#000}
+#tlVid,#tlOv{position:absolute;inset:0;width:100%;height:100%}
+#tlVid{object-fit:contain}
+#tlOv{pointer-events:none}
+#tlMsg{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(0,0,0,.62);padding:8px 14px;border-radius:99px;font-size:14px;font-weight:600;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis;display:flex;gap:8px;align-items:center}
+#tlMsg .dot{width:9px;height:9px;border-radius:50%;background:#ffd34d;flex:none}
+#tlMsg.ok .dot{background:#4cd964}
+.tlbar{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:8px;padding:10px 12px calc(14px + env(safe-area-inset-bottom))}
+.tlbar button{min-height:54px;font-size:14px;flex-direction:column;gap:2px;padding:6px}
+#trlive .tlbar button.pri{background:linear-gradient(135deg,var(--brand),var(--brand2));flex-direction:row;font-size:15px}
+#tlTorch[aria-pressed=true]{background:#ffd34d!important;color:#000!important}
 #busy{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:20}
 #busy div{background:var(--card);color:var(--ink);padding:18px 22px;border-radius:18px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:var(--sh)}
 .spin{width:24px;height:24px;border:3px solid var(--line);border-top-color:var(--brand2);border-radius:50%;animation:s .8s linear infinite}
@@ -258,6 +274,7 @@ input[type=range]{width:100%;accent-color:var(--brand2);height:32px}
 <main>
   <input id="trCam" type="file" accept="image/*" capture="environment" hidden>
   <input id="trPick" type="file" accept="image/*" hidden>
+  <button class="pri wide" id="trLiveBtn" style="margin-top:14px"><svg class="i" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8 9h4M10 9c0 2.5 1.5 4.5 3.5 5.5M12 9c0 2.5-1.2 4.5-3.5 5.8"/></svg>Dịch trực tiếp bằng camera</button>
   <div class="pv trpv"><p id="trEmpty">Chụp hoặc chọn ảnh có chữ nước ngoài</p><img id="trImg" alt="Ảnh cần dịch" hidden></div>
   <div class="row2 mt"><button id="trCamBtn"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Chụp ảnh</button><button id="trPickBtn"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 9"/></svg>Chọn ảnh</button></div>
   <label class="lbl" for="trLang">Chữ trên ảnh là</label>
@@ -274,8 +291,18 @@ input[type=range]{width:100%;accent-color:var(--brand2);height:32px}
       <button id="trAgain" class="wide2">Sửa chữ gốc xong, dịch lại</button>
     </div>
   </div>
-  <p class="tip">Bản dịch dùng dịch vụ miễn phí MyMemory, mỗi ngày dịch được khoảng 5.000 ký tự. Lần đầu dịch một thứ tiếng, app tải dữ liệu chữ khoảng 10 đến 20 MB.</p>
+  <p class="tip">Bản dịch dùng dịch vụ miễn phí MyMemory, mỗi ngày dịch được khoảng 5.000 ký tự (dịch trực tiếp cũng tính vào đây, chỗ đã dịch rồi thì không tính lại). Lần đầu dịch một thứ tiếng, app tải dữ liệu chữ khoảng 10 đến 20 MB.</p>
 </main>
+</section>
+
+<section id="trlive" class="view" hidden>
+  <div class="ctop"><button id="tlClose" aria-label="Đóng camera dịch"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><select id="tlLang" aria-label="Chữ trên ảnh là"></select><button id="tlTorch" aria-label="Bật tắt đèn" aria-pressed="false" hidden><svg class="i" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></button></div>
+  <div class="tlbox"><video id="tlVid" playsinline muted></video><canvas id="tlOv"></canvas><div id="tlMsg"><span class="dot"></span><span id="tlMsgT">Đang mở camera...</span></div></div>
+  <div class="tlbar">
+    <button id="tlSpeak"><svg class="i" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>Đọc to</button>
+    <button class="pri" id="tlAgain"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Dịch lại</button>
+    <button id="tlText"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h4"/></svg>Xem chữ</button>
+  </div>
 </section>
 
 <section id="idp" class="view" hidden>
@@ -362,7 +389,7 @@ const toBlob = (c, q) => new Promise((res, rej) => c.toBlob(b => b ? res(b) : re
 function pad(n){ return String(n).padStart(2, '0'); }
 function stamp(){ const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`; }
 function fname(p, ext){ return `phieu-bao-cong_${p.stamp}_trang-${p.n}.${ext}`; }
-function show(v){ if(v !== 'camv') closeCam(); if(v !== 'idcam' && typeof icStop === 'function' && IC.stream) icStop(); for(const id of ['home','page','crop','camv','trans','idp','idcam']) $(id).hidden = id !== v; window.scrollTo(0, 0); }
+function show(v){ if(v !== 'camv') closeCam(); if(v !== 'idcam' && typeof icStop === 'function' && IC.stream) icStop(); if(v !== 'trlive' && typeof tlStop === 'function' && TL.stream) tlStop(); for(const id of ['home','page','crop','camv','trans','idp','idcam','trlive']) $(id).hidden = id !== v; window.scrollTo(0, 0); }
 
 /* ---------- ảnh nguồn ---------- */
 async function srcCanvas(file){
@@ -1231,15 +1258,21 @@ async function loadTess(){
   await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'; s.onload = res; s.onerror = () => rej(new Error('tess')); document.head.append(s); });
 }
 const ST = {'loading tesseract core': 'Đang tải bộ đọc chữ', 'initializing tesseract': 'Đang khởi động bộ đọc chữ', 'loading language traineddata': 'Đang tải dữ liệu ngôn ngữ (lần đầu hơi lâu)', 'initializing api': 'Đang chuẩn bị', 'recognizing text': 'Đang đọc chữ trên ảnh'};
-async function ocr(blob, lang){
-  trProg('Đang tải bộ đọc chữ...');
+// bộ đọc chữ dùng chung cho dịch ảnh và dịch trực tiếp; prog nhận dòng báo tiến độ
+TR.prog = t => trProg(t);
+async function getTess(lang){
   await loadTess();
   if(!TR.tess || TR.tessLang !== lang){
-    if(TR.tess){ try{ await TR.tess.terminate(); }catch(e){} }
-    TR.tess = await Tesseract.createWorker(lang, 1, {logger: m => { if(ST[m.status]) trProg(`${ST[m.status]}... ${Math.round((m.progress || 0) * 100)}%`); }});
+    if(TR.tess){ try{ await TR.tess.terminate(); }catch(e){} TR.tess = null; }
+    TR.tess = await Tesseract.createWorker(lang, 1, {logger: m => { if(ST[m.status]) TR.prog(`${ST[m.status]}... ${Math.round((m.progress || 0) * 100)}%`); }});
     TR.tessLang = lang;
   }
-  const {data} = await TR.tess.recognize(blob);
+  return TR.tess;
+}
+async function ocr(blob, lang){
+  TR.prog = t => trProg(t); trProg('Đang tải bộ đọc chữ...');
+  const tess = await getTess(lang);
+  const {data} = await tess.recognize(blob);
   return cleanText(data.text || '', lang);
 }
 function cleanText(t, lang){
@@ -1263,10 +1296,10 @@ function chunks(text, max){
   }
   return out;
 }
-async function translate(text, from){
+async function translate(text, from, quiet){
   const list = chunks(text, 450); let res = '';
   for(let i = 0; i < list.length; i++){
-    trProg(`Đang dịch... ${i + 1}/${list.length}`);
+    if(!quiet) trProg(`Đang dịch... ${i + 1}/${list.length}`);
     const u = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(list[i].t) + '&langpair=' + encodeURIComponent(from + '|vi');
     const r = await fetch(u); if(!r.ok) throw new Error('net');
     const j = await r.json(), t = (j.responseData && j.responseData.translatedText) || '';
@@ -1327,12 +1360,138 @@ for(const id of ['trCam', 'trPick']) $(id).addEventListener('change', async e =>
 $('bTrans').onclick = () => openTrans(null, 'home');
 $('bTrans1').onclick = () => { const p = S.pages[S.cur]; if(p) openTrans(p.outBlob, 'page'); };
 
+/* ---------- dịch trực tiếp: đưa camera vào chữ, máy đứng yên là đọc chữ, dịch và hiện chữ Việt đè lên đúng chỗ ---------- */
+const TL = {stream: null, track: null, timer: 0, prev: null, ref: null, still: 0, moved: 0, frozen: null, paras: [], busy: false, run: 0, torch: false, cache: new Map(), k: 1};
+(() => { const s = $('tlLang'); LANGS.forEach(l => { const o = document.createElement('option'); o.value = l[0]; o.textContent = l[3]; s.append(o); }); })();
+function tlMsg(t, ok){ $('tlMsgT').textContent = t; $('tlMsg').classList.toggle('ok', !!ok); }
+function tlClear(){ TL.run++; TL.ref = null; TL.frozen = null; TL.paras = []; TL.moved = 0; TL.still = 0; const o = $('tlOv'); o.getContext('2d').clearRect(0, 0, o.width, o.height); }
+function tlStop(){ clearInterval(TL.timer); TL.timer = 0; TL.run++; if(TL.stream) TL.stream.getTracks().forEach(t => t.stop()); TL.stream = TL.track = null; $('tlVid').srcObject = null; }
+function tlTestStream(){ // thử nội bộ (#tltest): thay camera bằng hình có chữ tiếng Anh
+  const c = canvas(1280, 720), x = c.getContext('2d');
+  const paint = () => { x.fillStyle = '#d9d4c7'; x.fillRect(0, 0, 1280, 720); x.fillStyle = '#fff'; x.fillRect(160, 120, 960, 480); x.fillStyle = '#b3261e'; x.font = 'bold 72px sans-serif'; x.fillText('SAFETY FIRST', 330, 250);
+    x.fillStyle = '#222'; x.font = '44px sans-serif'; x.fillText('Please wear gloves when', 300, 380); x.fillText('handling the bricks.', 300, 440); };
+  paint(); setInterval(paint, 200); return c.captureStream(10);
+}
+async function tlOpen(){
+  show('trlive'); $('tlLang').value = $('trLang').value; tlClear(); tlMsg('Đang mở camera...');
+  try{
+    const s = location.hash === '#tltest' ? tlTestStream() : await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: {ideal: 'environment'}, width: {ideal: 1920}, height: {ideal: 1080}}});
+    if($('trlive').hidden){ s.getTracks().forEach(t => t.stop()); return; }
+    TL.stream = s; TL.track = s.getVideoTracks()[0];
+    const caps = (TL.track.getCapabilities && TL.track.getCapabilities()) || {};
+    if((caps.focusMode || []).includes('continuous')) TL.track.applyConstraints({advanced: [{focusMode: 'continuous'}]}).catch(() => {});
+    $('tlTorch').hidden = !caps.torch; TL.torch = false; $('tlTorch').setAttribute('aria-pressed', false);
+    $('tlVid').srcObject = s; await $('tlVid').play();
+    tlMsg('Đưa camera vào chữ, giữ máy yên');
+    TL.prev = null; TL.still = 0; clearInterval(TL.timer); TL.timer = setInterval(tlTick, 150);
+  }catch(e){ console.error(e); tlStop(); tlMsg('Không mở được camera. Anh cho phép dùng camera rồi thử lại.'); }
+}
+const TLS = canvas(64, 48), TLX = ctx2(TLS);
+function tlSample(){
+  const v = $('tlVid'); if(!v.videoWidth) return null;
+  TLX.drawImage(v, 0, 0, 64, 48); const d = TLX.getImageData(0, 0, 64, 48).data, g = new Uint8Array(64*48);
+  for(let i = 0; i < g.length; i++) g[i] = (d[i*4]*77 + d[i*4+1]*150 + d[i*4+2]*29) >> 8;
+  return g;
+}
+const tlDiff = (a, b) => { let s = 0; for(let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length / 255; };
+function tlTick(){
+  const g = tlSample(); if(!g) return;
+  // đang hiện bản dịch hoặc đang đọc: máy di chuyển nhiều thì bỏ kết quả, chờ đứng yên chỗ mới
+  if((TL.frozen || TL.busy) && TL.ref){
+    if(tlDiff(g, TL.ref) > .09){ if(++TL.moved >= 2){ tlClear(); tlMsg('Giữ máy yên để dịch'); } } else TL.moved = 0;
+    TL.prev = g; return;
+  }
+  const d = TL.prev ? tlDiff(g, TL.prev) : 1; TL.prev = g;
+  if(d < .02){ TL.still += 150; if(TL.still >= 600 && !TL.busy) tlGo(); }
+  else { if(TL.still > 0) tlMsg('Giữ máy yên để dịch'); TL.still = 0; }
+}
+async function tlGo(){
+  const v = $('tlVid'); if(TL.busy || !v.videoWidth) return;
+  TL.busy = true; TL.still = 0; TL.moved = 0; const run = ++TL.run;
+  const k = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight)), c = canvas(Math.round(v.videoWidth*k), Math.round(v.videoHeight*k));
+  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); TL.ref = tlSample();
+  const L = LANGS.find(l => l[0] === $('tlLang').value) || LANGS[0];
+  try{
+    TR.prog = t => { if(run === TL.run) tlMsg(t); };
+    tlMsg('Đang đọc chữ...');
+    const tess = await getTess(L[0]); if(run !== TL.run) return;
+    tlMsg('Đang đọc chữ...');
+    const {data} = await tess.recognize(c, {}, {blocks: true, text: true});
+    if(run !== TL.run) return;
+    const paras = [];
+    for(const b of data.blocks || []) for(const p of b.paragraphs || []){
+      const t = cleanText(p.text || '', L[0]);
+      if(p.confidence >= 45 && /\p{L}{2,}/u.test(t)) paras.push({t, b: p.bbox, n: (p.lines || []).length || 1});
+    }
+    if(!paras.length){ tlMsg('Chưa thấy chữ rõ. Anh đưa gần hơn, đủ sáng'); TL.still = -1500; TL.ref = null; return; }
+    tlMsg('Đang dịch...');
+    for(const p of paras){
+      const key = L[1] + '|' + p.t;
+      if(!TL.cache.has(key)) TL.cache.set(key, await translate(p.t, L[1], true));
+      if(run !== TL.run) return;
+      p.vi = TL.cache.get(key);
+    }
+    TL.frozen = c; TL.paras = paras; tlDraw(); tlMsg('Đã dịch · di chuyển máy để dịch chỗ khác', true);
+  }catch(e){
+    console.error(e); TL.ref = null;
+    if(run === TL.run){ tlMsg(e.message === 'quota' ? 'Hôm nay đã hết lượt dịch miễn phí' : e.message === 'tess' ? 'Không tải được bộ đọc chữ, Anh kiểm tra mạng' : 'Chưa dịch được, Anh kiểm tra mạng'); TL.still = -3000; }
+  }finally{ TL.busy = false; }
+}
+function tlWrap(x, text, w){
+  const words = text.split(/\s+/), lines = []; let cur = '';
+  const cjk = !/\s/.test(text.trim()) && text.length > 8;
+  if(cjk){ for(const ch of text){ if(x.measureText(cur + ch).width > w && cur){ lines.push(cur); cur = ch; } else cur += ch; } if(cur) lines.push(cur); return lines; }
+  for(const wd of words){ const t = cur ? cur + ' ' + wd : wd; if(x.measureText(t).width > w && cur){ lines.push(cur); cur = wd; } else cur = t; }
+  if(cur) lines.push(cur); return lines;
+}
+function tlDraw(){
+  const o = $('tlOv'), r = o.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+  o.width = Math.round(r.width * dpr); o.height = Math.round(r.height * dpr);
+  const x = o.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, r.width, r.height);
+  const c = TL.frozen; if(!c) return;
+  const sc = Math.min(r.width / c.width, r.height / c.height), ox = (r.width - c.width*sc) / 2, oy = (r.height - c.height*sc) / 2;
+  x.drawImage(c, ox, oy, c.width*sc, c.height*sc);
+  const cx = ctx2(c);
+  for(const p of TL.paras){
+    if(!p.vi) continue;
+    const bx = ox + p.b.x0*sc - 3, by = oy + p.b.y0*sc - 3, bw = (p.b.x1 - p.b.x0)*sc + 6;
+    let bh = (p.b.y1 - p.b.y0)*sc + 6;
+    // màu nền lấy từ viền khung chữ để chữ Việt nằm gọn như in trên giấy
+    const ed = cx.getImageData(Math.max(0, p.b.x0 - 4), Math.max(0, p.b.y0 - 4), Math.min(c.width - Math.max(0, p.b.x0 - 4), p.b.x1 - p.b.x0 + 8), Math.min(c.height - Math.max(0, p.b.y0 - 4), p.b.y1 - p.b.y0 + 8)).data;
+    let R = 0, G = 0, B = 0, n = 0; const W = Math.min(c.width - Math.max(0, p.b.x0 - 4), p.b.x1 - p.b.x0 + 8);
+    for(let i = 0; i < ed.length; i += 4){ const px = (i / 4) % W, py = (i / 4 / W) | 0, H = ed.length / 4 / W; if(px > 2 && px < W - 3 && py > 2 && py < H - 3) continue; R += ed[i]; G += ed[i+1]; B += ed[i+2]; n++; }
+    R = n ? R/n|0 : 255; G = n ? G/n|0 : 255; B = n ? B/n|0 : 255;
+    const dark = R*.299 + G*.587 + B*.114 < 140;
+    let fs = Math.max(11, Math.min(34, bh / p.n * .72)), lines;
+    for(;;){ x.font = `600 ${fs}px "Be Vietnam Pro",Roboto,sans-serif`; lines = tlWrap(x, p.vi, bw - 8); if(lines.length * fs * 1.25 + 6 <= bh || fs <= 11) break; fs = Math.max(11, fs - 1); }
+    bh = Math.max(bh, lines.length * fs * 1.25 + 8);
+    x.fillStyle = `rgba(${R},${G},${B},.94)`; x.beginPath(); x.roundRect ? x.roundRect(bx, by, bw, bh, 6) : x.rect(bx, by, bw, bh); x.fill();
+    x.fillStyle = dark ? '#fff' : '#111'; x.textBaseline = 'top';
+    lines.forEach((l, i) => x.fillText(l, bx + 4, by + 4 + i * fs * 1.25));
+  }
+}
+$('trLiveBtn').onclick = tlOpen;
+$('tlClose').onclick = () => { tlStop(); show('trans'); };
+$('tlAgain').onclick = () => { tlClear(); TL.ref = null; tlGo(); };
+$('tlSpeak').onclick = () => { const t = TL.paras.map(p => p.vi || '').join('\n'); speak(t, 'vi-VN'); };
+$('tlText').onclick = async () => {
+  if(!TL.frozen){ toast('Chưa có bản dịch. Anh giữ máy yên trên chữ trước.'); return; }
+  const c = TL.frozen, src = TL.paras.map(p => p.t).join('\n\n'), vi = TL.paras.map(p => p.vi || '').join('\n\n');
+  tlStop(); show('trans'); setTrImage(await toBlob(c, 0.92));
+  $('trSrc').value = src; $('trVi').value = vi; $('trOut').hidden = false; trProg('');
+};
+$('tlTorch').onclick = () => { TL.torch = !TL.torch; $('tlTorch').setAttribute('aria-pressed', TL.torch); TL.track && TL.track.applyConstraints({advanced: [{torch: TL.torch}]}).catch(() => {}); };
+$('tlLang').addEventListener('change', () => { $('trLang').value = $('tlLang').value; try{ localStorage.setItem('trLang', $('tlLang').value); }catch(e){} tlClear(); TL.ref = null; tlMsg('Giữ máy yên để dịch'); });
+addEventListener('resize', () => { if(TL.frozen) tlDraw(); });
+document.addEventListener('visibilitychange', () => { if(document.hidden && TL.stream) tlStop(); else if(!document.hidden && !$('trlive').hidden && !TL.stream) tlOpen(); });
+if(location.hash === '#tltest') setTimeout(() => { openTrans(null, 'home'); tlOpen(); }, 300);
+
 /* ---------- ảnh thẻ 3x4, 4x6: tách nền ngay trên máy, đổi nền, ghép trang phục ---------- */
 const ID = {seg: null, src: null, cat: null, alpha: null, face: null, skin: '#d9a98a', size: '3x4', bg: '#ffffff', outfit: 'none', zoom: 1, dx: 0, dy: 0, people: {}, out: null, sx: 0};
 const ID_SIZES = {'3x4': [3, 4], '4x6': [4, 6]};
 const ID_BGS = [['#ffffff', 'Trắng'], ['#3f87d9', 'Xanh dương'], ['#9fc9ef', 'Xanh nhạt'], ['#d9dde2', 'Xám']];
 const ID_OUTFITS = [['none', 'Giữ áo của mình'], ['m-suit', 'Nam: vest, cà vạt'], ['m-shirt', 'Nam: sơ mi trắng'], ['f-suit', 'Nữ: vest'], ['f-shirt', 'Nữ: sơ mi trắng']];
-const APP_VER = '23/12/2026 · 00:30';
+const APP_VER = '23/12/2026 · 08:00';
 $('appVer').textContent = 'Đất Việt Scan · Bản ' + APP_VER;
 const SEG_VER = '0.10.14', SEG_MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite';
 function idMsg(t){ $('idMsg').textContent = t || ''; $('idMsg').hidden = !t; }
