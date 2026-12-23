@@ -1751,7 +1751,7 @@ const ID = {seg: null, src: null, cat: null, alpha: null, face: null, skin: '#d9
 const ID_SIZES = {'3x4': [3, 4], '4x6': [4, 6]};
 const ID_BGS = [['#ffffff', 'Trắng'], ['#3f87d9', 'Xanh dương'], ['#9fc9ef', 'Xanh nhạt'], ['#d9dde2', 'Xám']];
 const ID_OUTFITS = [['none', 'Giữ áo của mình'], ['m-suit', 'Nam: vest, cà vạt'], ['m-shirt', 'Nam: sơ mi trắng'], ['f-suit', 'Nữ: vest'], ['f-shirt', 'Nữ: sơ mi trắng']];
-const APP_VER = '23/12/2026 · 12:35';
+const APP_VER = '23/12/2026 · 12:50';
 $('appVer').textContent = 'Đất Việt Scan · Bản ' + APP_VER;
 const SEG_VER = '0.10.14', SEG_MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite';
 function idMsg(t){ $('idMsg').textContent = t || ''; $('idMsg').hidden = !t; }
@@ -2477,15 +2477,18 @@ function openTbl(date){
   $('tbDate').value = TB.date; $('tbDept').value = TB.dept; $('tbSaved').textContent = ls('bc:' + TB.date) ? 'Bảng ngày này đã có trên máy' : 'Bảng mới';
   tbDrawSL(); tbDrawRows();
 }
-const num = v => { const n = parseFloat(String(v).replace(/\s/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); return isFinite(n) ? n : null; };
+const num = v => { const t = String(v ?? '').replace(/\s/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'); if(!/^-?\d+(\.\d+)?$/.test(t)) return null; return parseFloat(t); };
+function slTotal(s){
+  if(s.ca.some(v => String(v).trim() && num(v) === null)) return 'Có ô chưa phải số, Anh sửa lại';
+  const sum = s.ca.map(num).reduce((a, b) => a + (b || 0), 0); return sum ? `Tổng ${sum.toLocaleString('vi-VN')} m²` : '';
+}
 function inp(val, attrs){ const i = document.createElement('input'); i.className = 'inp'; i.value = val ?? ''; for(const k in attrs) i.setAttribute(k, attrs[k]); return i; }
 function lab(t, c){ const l = el('label'); l.className = 'fl'; l.append(t, c); return l; }
 function tbDrawSL(){
   const box = $('tbSL'); box.textContent = '';
   TB.sl.forEach((s, i) => {
     const r = el('div'); r.className = 'slrow';
-    const t = el('div'); t.className = 't'; const sum = s.ca.map(num).reduce((a, b) => a + (b || 0), 0);
-    const em = el('em', sum ? `Tổng ${sum.toLocaleString('vi-VN')} m²` : ''); em.id = 'tbSum' + i; t.append(el('span', s.line), em); r.append(t);
+    const t = el('div'); t.className = 't'; const em = el('em', slTotal(s)); em.id = 'tbSum' + i; t.append(el('span', s.line), em); r.append(t);
     const sp = inp(s.sp, {placeholder: 'Sản phẩm, vd 300 đỏ', 'data-sl': i, 'data-k': 'sp'}), ma = inp(s.ma, {placeholder: 'Mã SP', inputmode: 'numeric', 'data-sl': i, 'data-k': 'ma'});
     r.append(lab('Sản phẩm', sp), lab('Mã (AK)', ma));
     const ca = el('div'); ca.className = 'slca';
@@ -2524,7 +2527,7 @@ function tbDrawRows(){
 }
 function tbEdit(e){
   const t = e.target, k = t.dataset.k; if(!k) return;
-  if(t.dataset.sl !== undefined){ const s = TB.sl[+t.dataset.sl]; if(k === 'ca'){ s.ca[+t.dataset.j] = t.value; if(s.unsure) s.unsure[+t.dataset.j] = false; } else s[k] = t.value; t.classList.remove('unsure'); const sum = s.ca.map(num).reduce((a, b) => a + (b || 0), 0), em = $('tbSum' + t.dataset.sl); if(em) em.textContent = sum ? `Tổng ${sum.toLocaleString('vi-VN')} m²` : ''; tbWarnOnly(); }
+  if(t.dataset.sl !== undefined){ const s = TB.sl[+t.dataset.sl]; if(k === 'ca'){ s.ca[+t.dataset.j] = t.value; if(s.unsure) s.unsure[+t.dataset.j] = false; } else s[k] = t.value; t.classList.remove('unsure'); const em = $('tbSum' + t.dataset.sl); if(em) em.textContent = slTotal(s); tbWarnOnly(); }
   else if(t.dataset.i !== undefined){ const r = TB.rows[+t.dataset.i]; r[k] = t.value; if(r.unsure) r.unsure[k] = false; t.classList.remove('unsure'); if(e.type === 'change' && (k === 'to' || k === 'tt')) tbDrawRows(); else if(e.type === 'change') tbWarnOnly(); }
   tbAuto();
 }
@@ -2600,12 +2603,19 @@ function tbMerge(res){
   for(const r of res.rows || []){
     const i = TB.rows.findIndex(x => key(x.ten) && key(x.ten) === key(r.ten));
     const row = i >= 0 ? TB.rows[i] : {to: r.to || 'Tạo hình', ten: r.ten || '', vt: '', tt: 'X', gio: '8', them: '', loai: 'SX', gc: ''};
-    for(const k of ['to', 'vt', 'tt', 'gio', 'them', 'gc']) if(r[k] !== undefined && r[k] !== null && r[k] !== '') row[k] = String(r[k]);
-    row.unsure = {...(r.unsure || {})}; if(i < 0){ row.unsure.ten = row.unsure.ten || true; TB.rows.push(row); add++; } else upd++;
+    for(const k of ['to', 'vt', 'gc']) if(r[k] !== undefined && r[k] !== null && r[k] !== '') row[k] = String(r[k]);
+    row.tt = r.tt || 'X'; row.gio = String(r.gio ?? ''); row.them = String(r.them ?? ''); // giờ theo đúng sổ, ô trống là trống
+    row.unsure = {...(r.unsure || {})}; row.seen = true; if(i < 0){ row.unsure.ten = true; TB.rows.push(row); add++; } else upd++;
+  }
+  // người có trong danh sách mà không thấy trong ảnh sổ: không để giờ, tô vàng tên để Anh xem lại
+  let miss = 0;
+  if((res.rows || []).length) for(const row of TB.rows){
+    if(row.seen){ delete row.seen; continue; }
+    row.gio = ''; row.them = ''; row.unsure = {...(row.unsure || {}), ten: true}; if(!/Không thấy trong ảnh sổ/.test(row.gc || '')) row.gc = ('Không thấy trong ảnh sổ ' + (row.gc || '')).trim(); miss++;
   }
   (res.sl || []).forEach((s, i) => { if(!TB.sl[i]) return; s.ca?.forEach((v, j) => { if(v !== '' && v != null) TB.sl[i].ca[j] = String(v); }); TB.sl[i].unsure = s.unsure || []; if(s.sp) TB.sl[i].sp = s.sp; });
   tbDrawSL(); tbDrawRows(); tbAuto();
-  toast(`Đã đọc: ${upd} người có trong danh sách, ${add} người mới. Anh soát các ô vàng.`);
+  toast(`Đã đọc: ${upd} người khớp danh sách, ${add} người mới${miss ? `, ${miss} người không thấy trong sổ` : ''}. Anh soát các ô vàng.`);
 }
 
 // file Excel (.xlsx) viết thẳng trên máy, không cần thư viện
@@ -2677,7 +2687,7 @@ function tbXlsx(T){
   rows.push(['Dây chuyền', 'Sản phẩm', 'Mã SP (AK)', 'Ca 1 (m²)', 'Ca 2 (m²)', 'Ca 3 (m²)', 'Tổng (m²)', 'Dán vào AM'].map(v => ({v, s: H})));
   T.sl.forEach((s, i) => {
     const ca = s.ca.map(num), r = r0 + i, sum = ca.reduce((a, b) => a + (b || 0), 0), u = s.unsure || [];
-    rows.push([{v: s.line, s: B}, {v: s.sp, s: B}, {v: num(s.ma) ?? s.ma, s: B}, ...ca.map((v, j) => ({v: v ?? '', s: u[j] ? Y : B})), {f: `SUM(D${r}:F${r})`, v: sum, s: 6}, {v: ca.some(v => v != null) ? '=' + ca.filter(v => v != null).join('+') : '', s: B}]);
+    rows.push([{v: s.line, s: B}, {v: s.sp, s: B}, {v: num(s.ma) ?? s.ma, s: B}, ...ca.map((v, j) => ({v: v ?? s.ca[j] ?? '', s: u[j] || (v == null && String(s.ca[j] || '').trim()) ? Y : B})), {f: `SUM(D${r}:F${r})`, v: sum, s: 6}, {v: s.ca.some((v, j) => String(v).trim() && ca[j] == null) ? 'Soát lại ô ca' : ca.some(v => v != null) ? '=' + ca.filter(v => v != null).join('+') : '', s: B}]);
   });
   if([...T.rows.map(r => Object.values(r.unsure || {}).some(Boolean)), ...T.sl.map(s => (s.unsure || []).some(Boolean))].some(Boolean)) rows.push([], [{v: 'Ô tô vàng: chỗ đọc chưa chắc, cần soát lại với sổ.', s: 1}]);
   return makeXlsx('Bao cong', rows, [6, 11, 26, 12, 12, 11, 8, 11, 16, 22, 26], ['A1:K1', 'A2:K2']);
@@ -2747,10 +2757,11 @@ function gemParse(txt){
     const u = {}; for(const k of r.khong_chac || []) if(F.includes(k)) u[k] = true;
     let tt = String(r.tt || 'X').toUpperCase(); const ta = ascii(tt).toLowerCase(); if(/nghi|^cn/.test(ta)) tt = 'CN'; else if(/vang|^f$/.test(ta)) tt = 'F'; if(!['X', 'CN', 'F'].includes(tt)){ tt = 'X'; u.tt = true; }
     const o = {ten: String(r.ten || '').trim(), vt: String(r.vt || '').trim(), tt, gio: String(r.gio ?? '').trim(), them: String(r.them ?? '').trim(), gc: String(r.gc || '').trim(), unsure: u};
+    for(const k of ['gio', 'them']) if(o[k] && !/^\d+([.,]\d+)?$/.test(o[k])) u[k] = true;
     const to = toOk(r.to); if(to) o.to = to;
     return o;
   });
-  const sl = (j.sl || []).slice(0, 2).map(s => { const un = [false, false, false]; for(const i of s.khong_chac || []) if(i >= 0 && i < 3) un[i] = true; return {ca: (s.ca || []).slice(0, 3).map(v => String(v ?? '').trim()), unsure: un}; });
+  const sl = (j.sl || []).slice(0, 2).map(s => { const un = [false, false, false]; for(const i of s.khong_chac || []) if(i >= 0 && i < 3) un[i] = true; const ca = (s.ca || []).slice(0, 3).map(v => String(v ?? '').trim()); ca.forEach((v, i) => { if(v && !/^[\d.,\s]+$/.test(v)) un[i] = true; }); return {ca, unsure: un}; });
   return {rows, sl};
 }
 window.__hwReader = async (blob, T) => {
