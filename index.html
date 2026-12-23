@@ -1364,46 +1364,81 @@ $('bTrans1').onclick = () => { const p = S.pages[S.cur]; if(p) openTrans(p.outBl
 const TL = {stream: null, track: null, timer: 0, prev: null, ref: null, still: 0, moved: 0, frozen: null, paras: [], busy: false, run: 0, torch: false, cache: new Map(), k: 1};
 (() => { const s = $('tlLang'); LANGS.forEach(l => { const o = document.createElement('option'); o.value = l[0]; o.textContent = l[3]; s.append(o); }); })();
 function tlMsg(t, ok){ $('tlMsgT').textContent = t; $('tlMsg').classList.toggle('ok', !!ok); }
-function tlClear(){ TL.run++; TL.ref = null; TL.frozen = null; TL.paras = []; TL.moved = 0; TL.still = 0; const o = $('tlOv'); o.getContext('2d').clearRect(0, 0, o.width, o.height); }
+function tlClear(){ TL.run++; TL.ref = null; TL.anchor = null; TL.frozen = null; TL.paras = []; TL.moved = 0; TL.still = 0; const o = $('tlOv'); o.getContext('2d').clearRect(0, 0, o.width, o.height); }
 function tlStop(){ clearInterval(TL.timer); TL.timer = 0; TL.run++; if(TL.stream) TL.stream.getTracks().forEach(t => t.stop()); TL.stream = TL.track = null; $('tlVid').srcObject = null; }
 function tlTestStream(){ // thử nội bộ (#tltest): thay camera bằng hình có chữ tiếng Anh
   const c = canvas(1280, 720), x = c.getContext('2d');
   const paint = () => { x.fillStyle = '#d9d4c7'; x.fillRect(0, 0, 1280, 720); x.fillStyle = '#fff'; x.fillRect(160, 120, 960, 480); x.fillStyle = '#b3261e'; x.font = 'bold 72px sans-serif'; x.fillText('SAFETY FIRST', 330, 250);
     x.fillStyle = '#222'; x.font = '44px sans-serif'; x.fillText('Please wear gloves when', 300, 380); x.fillText('handling the bricks.', 300, 440); };
+  if(location.hash === '#tltest2'){ // chữ nằm xoay ngang như khi cầm máy ngang, có rung nhẹ
+    const c2 = canvas(720, 1280), y = c2.getContext('2d'); let t = 0;
+    const p2 = () => { paint(); y.setTransform(1, 0, 0, 1, 0, 0); y.fillStyle = '#000'; y.fillRect(0, 0, 720, 1280); y.translate(720 + Math.sin(t++) * 3, Math.cos(t) * 3); y.rotate(Math.PI / 2); y.drawImage(c, 0, 0); };
+    p2(); setInterval(p2, 150); return c2.captureStream(10);
+  }
   paint(); setInterval(paint, 200); return c.captureStream(10);
 }
 async function tlOpen(){
   show('trlive'); $('tlLang').value = $('trLang').value; tlClear(); tlMsg('Đang mở camera...');
   try{
-    const s = location.hash === '#tltest' ? tlTestStream() : await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: {ideal: 'environment'}, width: {ideal: 1920}, height: {ideal: 1080}}});
+    const s = /^#tltest/.test(location.hash) ? tlTestStream() : await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: {ideal: 'environment'}, width: {ideal: 1920}, height: {ideal: 1080}}});
     if($('trlive').hidden){ s.getTracks().forEach(t => t.stop()); return; }
     TL.stream = s; TL.track = s.getVideoTracks()[0];
     const caps = (TL.track.getCapabilities && TL.track.getCapabilities()) || {};
     if((caps.focusMode || []).includes('continuous')) TL.track.applyConstraints({advanced: [{focusMode: 'continuous'}]}).catch(() => {});
     $('tlTorch').hidden = !caps.torch; TL.torch = false; $('tlTorch').setAttribute('aria-pressed', false);
     $('tlVid').srcObject = s; await $('tlVid').play();
-    tlMsg('Đưa camera vào chữ, giữ máy yên');
+    tlMsg('Đưa máy vào chữ, giữ yên một chút');
     TL.prev = null; TL.still = 0; clearInterval(TL.timer); TL.timer = setInterval(tlTick, 150);
   }catch(e){ console.error(e); tlStop(); tlMsg('Không mở được camera. Anh cho phép dùng camera rồi thử lại.'); }
 }
-const TLS = canvas(64, 48), TLX = ctx2(TLS);
+// ảnh mẫu nhỏ 32x24 đã làm mờ: bỏ qua rung tay nhẹ, sọc nhấp nháy khi chụp màn hình máy tính
+const TLS = canvas(32, 24), TLX = ctx2(TLS);
 function tlSample(){
   const v = $('tlVid'); if(!v.videoWidth) return null;
-  TLX.drawImage(v, 0, 0, 64, 48); const d = TLX.getImageData(0, 0, 64, 48).data, g = new Uint8Array(64*48);
+  TLX.filter = 'blur(1px)'; TLX.drawImage(v, 0, 0, 32, 24); TLX.filter = 'none';
+  const d = TLX.getImageData(0, 0, 32, 24).data, g = new Uint8Array(32*24);
   for(let i = 0; i < g.length; i++) g[i] = (d[i*4]*77 + d[i*4+1]*150 + d[i*4+2]*29) >> 8;
   return g;
 }
 const tlDiff = (a, b) => { let s = 0; for(let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length / 255; };
+// hướng cầm máy theo cảm biến trọng lực: biết chữ trong khung đang nằm xoay ngang hay đứng
+TL.grav = 0;
+addEventListener('devicemotion', e => { const a = e.accelerationIncludingGravity; if(!a || a.x == null) return; if(Math.hypot(a.x, a.y) > 5) TL.grav = ((Math.round(Math.atan2(a.x, a.y) * 180 / Math.PI / 90) * 90) + 360) % 360; });
+function tlGuessRot(){ const s = (screen.orientation && screen.orientation.angle) || 0; return ((360 - TL.grav + s) % 360 + 360) % 360; }
+const TL_WAIT = 1800; // khung gần như đứng yên khoảng 1,8 giây là đọc chữ (cộng thời gian đọc, dịch: khoảng 3 giây chữ Việt hiện lên)
 function tlTick(){
   const g = tlSample(); if(!g) return;
-  // đang hiện bản dịch hoặc đang đọc: máy di chuyển nhiều thì bỏ kết quả, chờ đứng yên chỗ mới
+  // đang hiện bản dịch hoặc đang đọc: chỉ bỏ khi máy chuyển hẳn sang chỗ khác
   if((TL.frozen || TL.busy) && TL.ref){
-    if(tlDiff(g, TL.ref) > .09){ if(++TL.moved >= 2){ tlClear(); tlMsg('Giữ máy yên để dịch'); } } else TL.moved = 0;
+    if(tlDiff(g, TL.ref) > .16){ if(++TL.moved >= 3){ tlClear(); tlMsg('Đưa máy vào chữ cần dịch'); } } else TL.moved = 0;
     TL.prev = g; return;
   }
+  if(!TL.anchor || tlDiff(g, TL.anchor) > .14){ TL.anchor = g; TL.still = Math.min(TL.still, 0); }
   const d = TL.prev ? tlDiff(g, TL.prev) : 1; TL.prev = g;
-  if(d < .02){ TL.still += 150; if(TL.still >= 600 && !TL.busy) tlGo(); }
-  else { if(TL.still > 0) tlMsg('Giữ máy yên để dịch'); TL.still = 0; }
+  if(d < .06){ TL.still += 150; } else { TL.still = Math.min(TL.still, 0) - 150; }
+  if(TL.still >= TL_WAIT && !TL.busy){ tlGo(); return; }
+  if(TL.still > 0) tlMsg(`Đang nhận chữ... ${Math.max(1, Math.ceil((TL_WAIT - TL.still) / 600))}`);
+  else if(TL.still > -300) tlMsg('Đưa máy vào chữ, giữ yên một chút');
+}
+function tlRotate(c, a){
+  if(!a) return c;
+  const R = a === 180 ? canvas(c.width, c.height) : canvas(c.height, c.width), x = R.getContext('2d');
+  if(a === 90){ x.translate(c.height, 0); x.rotate(Math.PI / 2); }
+  else if(a === 270){ x.translate(0, c.width); x.rotate(-Math.PI / 2); }
+  else { x.translate(c.width, c.height); x.rotate(Math.PI); }
+  x.drawImage(c, 0, 0); return R;
+}
+function tlParas(data, lang){
+  const paras = []; let words = 0;
+  for(const b of data.blocks || []) for(const p of b.paragraphs || []){
+    const t = cleanText(p.text || '', lang);
+    if(!(p.confidence >= 45 && /\p{L}{2,}/u.test(t))) continue;
+    // khung chữ = hợp của các dòng và các chữ, để che kín hết chữ gốc
+    const bb = {...p.bbox};
+    for(const l of p.lines || []){ for(const q of [l.bbox, ...(l.words || []).map(w => w.bbox)]){ if(!q) continue; bb.x0 = Math.min(bb.x0, q.x0); bb.y0 = Math.min(bb.y0, q.y0); bb.x1 = Math.max(bb.x1, q.x1); bb.y1 = Math.max(bb.y1, q.y1); } for(const w of l.words || []) if(w.confidence >= 60 && w.text.length > 1) words++; }
+    paras.push({t, b: bb, n: (p.lines || []).length || 1});
+  }
+  return {paras, words};
 }
 async function tlGo(){
   const v = $('tlVid'); if(TL.busy || !v.videoWidth) return;
@@ -1413,29 +1448,27 @@ async function tlGo(){
   const L = LANGS.find(l => l[0] === $('tlLang').value) || LANGS[0];
   try{
     TR.prog = t => { if(run === TL.run) tlMsg(t); };
-    tlMsg('Đang đọc chữ...');
     const tess = await getTess(L[0]); if(run !== TL.run) return;
-    tlMsg('Đang đọc chữ...');
-    const {data} = await tess.recognize(c, {}, {blocks: true, text: true});
-    if(run !== TL.run) return;
-    const paras = [];
-    for(const b of data.blocks || []) for(const p of b.paragraphs || []){
-      const t = cleanText(p.text || '', L[0]);
-      if(!(p.confidence >= 45 && /\p{L}{2,}/u.test(t))) continue;
-      // khung chữ = hợp của các dòng và các chữ, để che kín hết chữ gốc
-      const bb = {...p.bbox};
-      for(const l of p.lines || []) for(const q of [l.bbox, ...(l.words || []).map(w => w.bbox)]){ if(!q) continue; bb.x0 = Math.min(bb.x0, q.x0); bb.y0 = Math.min(bb.y0, q.y0); bb.x1 = Math.max(bb.x1, q.x1); bb.y1 = Math.max(bb.y1, q.y1); }
-      paras.push({t, b: bb, n: (p.lines || []).length || 1});
+    // đọc theo hướng cầm máy trước; ít chữ thì thử các hướng còn lại (chữ nằm ngang, ngược)
+    const g = tlGuessRot(), order = [g, ...[0, 270, 90, 180].filter(a => a !== g)];
+    let best = null;
+    for(const a of order){
+      tlMsg(a === g ? 'Đang đọc chữ...' : 'Đang đọc chữ theo hướng khác...');
+      const R = tlRotate(c, a), {data} = await tess.recognize(R, {}, {blocks: true, text: true});
+      if(run !== TL.run) return;
+      const r = tlParas(data, L[0]); r.a = a; r.R = R;
+      if(!best || r.words > best.words) best = r;
+      if(r.words >= 6) break;
     }
-    if(!paras.length){ tlMsg('Chưa thấy chữ rõ. Anh đưa gần hơn, đủ sáng'); TL.still = -1500; TL.ref = null; return; }
+    if(!best || !best.paras.length || best.words < 2){ tlMsg('Chưa thấy chữ rõ. Anh đưa gần hơn, đủ sáng'); TL.still = -600; TL.ref = null; return; }
     tlMsg('Đang dịch...');
-    for(const p of paras){
+    for(const p of best.paras){
       const key = L[1] + '|' + p.t;
       if(!TL.cache.has(key)) TL.cache.set(key, await translate(p.t, L[1], true));
       if(run !== TL.run) return;
       p.vi = TL.cache.get(key);
     }
-    TL.frozen = c; TL.paras = paras; tlDraw(); tlMsg('Đã dịch · di chuyển máy để dịch chỗ khác', true);
+    TL.frozen = c; TL.R = best.R; TL.rot = best.a; TL.paras = best.paras; tlDraw(); tlMsg('Đã dịch · đưa máy sang chỗ khác để dịch tiếp', true);
   }catch(e){
     console.error(e); TL.ref = null;
     if(run === TL.run){ tlMsg(e.message === 'quota' ? 'Hôm nay đã hết lượt dịch miễn phí' : e.message === 'tess' ? 'Không tải được bộ đọc chữ, Anh kiểm tra mạng' : 'Chưa dịch được, Anh kiểm tra mạng'); TL.still = -3000; }
@@ -1452,26 +1485,32 @@ function tlDraw(){
   const o = $('tlOv'), r = o.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
   o.width = Math.round(r.width * dpr); o.height = Math.round(r.height * dpr);
   const x = o.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, r.width, r.height);
-  const c = TL.frozen; if(!c) return;
+  const c = TL.frozen, R = TL.R; if(!c) return;
   const sc = Math.min(r.width / c.width, r.height / c.height), ox = (r.width - c.width*sc) / 2, oy = (r.height - c.height*sc) / 2;
   x.drawImage(c, ox, oy, c.width*sc, c.height*sc);
-  const cx = ctx2(c);
+  // vẽ trong hệ toạ độ của ảnh đã xoay cho chữ đứng, rồi xoay ngược về khung camera: chữ Việt nằm đúng hướng chữ gốc
+  x.translate(ox, oy); x.scale(sc, sc);
+  const W = c.width, H = c.height;
+  if(TL.rot === 90) x.transform(0, -1, 1, 0, 0, H);
+  else if(TL.rot === 270) x.transform(0, 1, -1, 0, W, 0);
+  else if(TL.rot === 180) x.transform(-1, 0, 0, -1, W, H);
+  const rx = ctx2(R), px = 1 / sc; // px: 1 điểm màn hình tính theo điểm ảnh
   for(const p of TL.paras){
     if(!p.vi) continue;
-    const bx = ox + p.b.x0*sc - 6, by = oy + p.b.y0*sc - 5, bw = (p.b.x1 - p.b.x0)*sc + 12;
-    let bh = (p.b.y1 - p.b.y0)*sc + 10;
+    const bx = p.b.x0 - 6*px, by = p.b.y0 - 5*px, bw = p.b.x1 - p.b.x0 + 12*px;
+    let bh = p.b.y1 - p.b.y0 + 10*px;
     // màu nền lấy từ viền khung chữ để chữ Việt nằm gọn như in trên giấy
-    const ed = cx.getImageData(Math.max(0, p.b.x0 - 4), Math.max(0, p.b.y0 - 4), Math.min(c.width - Math.max(0, p.b.x0 - 4), p.b.x1 - p.b.x0 + 8), Math.min(c.height - Math.max(0, p.b.y0 - 4), p.b.y1 - p.b.y0 + 8)).data;
-    let R = 0, G = 0, B = 0, n = 0; const W = Math.min(c.width - Math.max(0, p.b.x0 - 4), p.b.x1 - p.b.x0 + 8);
-    for(let i = 0; i < ed.length; i += 4){ const px = (i / 4) % W, py = (i / 4 / W) | 0, H = ed.length / 4 / W; if(px > 2 && px < W - 3 && py > 2 && py < H - 3) continue; R += ed[i]; G += ed[i+1]; B += ed[i+2]; n++; }
-    R = n ? R/n|0 : 255; G = n ? G/n|0 : 255; B = n ? B/n|0 : 255;
-    const dark = R*.299 + G*.587 + B*.114 < 140;
-    let fs = Math.max(11, Math.min(34, bh / p.n * .72)), lines;
-    for(;;){ x.font = `600 ${fs}px "Be Vietnam Pro",Roboto,sans-serif`; lines = tlWrap(x, p.vi, bw - 12); if(lines.length * fs * 1.25 + 6 <= bh || fs <= 11) break; fs = Math.max(11, fs - 1); }
-    bh = Math.max(bh, lines.length * fs * 1.25 + 8);
-    x.fillStyle = `rgb(${R},${G},${B})`; x.beginPath(); x.roundRect ? x.roundRect(bx, by, bw, bh, 6) : x.rect(bx, by, bw, bh); x.fill();
+    const sx = Math.max(0, p.b.x0 - 4), sy = Math.max(0, p.b.y0 - 4), sw = Math.max(1, Math.min(R.width - sx, p.b.x1 - p.b.x0 + 8)), sh = Math.max(1, Math.min(R.height - sy, p.b.y1 - p.b.y0 + 8));
+    const ed = rx.getImageData(sx, sy, sw, sh).data; let Rr = 0, G = 0, B = 0, n = 0;
+    for(let i = 0; i < ed.length; i += 4){ const qx = (i / 4) % sw, qy = (i / 4 / sw) | 0; if(qx > 2 && qx < sw - 3 && qy > 2 && qy < sh - 3) continue; Rr += ed[i]; G += ed[i+1]; B += ed[i+2]; n++; }
+    Rr = n ? Rr/n|0 : 255; G = n ? G/n|0 : 255; B = n ? B/n|0 : 255;
+    const dark = Rr*.299 + G*.587 + B*.114 < 140;
+    let fs = Math.max(11*px, Math.min(34*px, bh / p.n * .72)), lines;
+    for(;;){ x.font = `600 ${fs}px "Be Vietnam Pro",Roboto,sans-serif`; lines = tlWrap(x, p.vi, bw - 12*px); if(lines.length * fs * 1.25 + 6*px <= bh || fs <= 11*px) break; fs = Math.max(11*px, fs - px); }
+    bh = Math.max(bh, lines.length * fs * 1.25 + 8*px);
+    x.fillStyle = `rgb(${Rr},${G},${B})`; x.beginPath(); x.roundRect ? x.roundRect(bx, by, bw, bh, 6*px) : x.rect(bx, by, bw, bh); x.fill();
     x.fillStyle = dark ? '#fff' : '#111'; x.textBaseline = 'top';
-    lines.forEach((l, i) => x.fillText(l, bx + 6, by + 5 + i * fs * 1.25));
+    lines.forEach((l, i) => x.fillText(l, bx + 6*px, by + 5*px + i * fs * 1.25));
   }
 }
 $('trLiveBtn').onclick = tlOpen;
@@ -1485,17 +1524,17 @@ $('tlText').onclick = async () => {
   $('trSrc').value = src; $('trVi').value = vi; $('trOut').hidden = false; trProg('');
 };
 $('tlTorch').onclick = () => { TL.torch = !TL.torch; $('tlTorch').setAttribute('aria-pressed', TL.torch); TL.track && TL.track.applyConstraints({advanced: [{torch: TL.torch}]}).catch(() => {}); };
-$('tlLang').addEventListener('change', () => { $('trLang').value = $('tlLang').value; try{ localStorage.setItem('trLang', $('tlLang').value); }catch(e){} tlClear(); TL.ref = null; tlMsg('Giữ máy yên để dịch'); });
+$('tlLang').addEventListener('change', () => { $('trLang').value = $('tlLang').value; try{ localStorage.setItem('trLang', $('tlLang').value); }catch(e){} tlClear(); tlMsg('Đưa máy vào chữ, giữ yên một chút'); });
 addEventListener('resize', () => { if(TL.frozen) tlDraw(); });
 document.addEventListener('visibilitychange', () => { if(document.hidden && TL.stream) tlStop(); else if(!document.hidden && !$('trlive').hidden && !TL.stream) tlOpen(); });
-if(location.hash === '#tltest') setTimeout(() => { openTrans(null, 'home'); tlOpen(); }, 300);
+if(/^#tltest/.test(location.hash)) setTimeout(() => { openTrans(null, 'home'); tlOpen(); }, 300);
 
 /* ---------- ảnh thẻ 3x4, 4x6: tách nền ngay trên máy, đổi nền, ghép trang phục ---------- */
 const ID = {seg: null, src: null, cat: null, alpha: null, face: null, skin: '#d9a98a', size: '3x4', bg: '#ffffff', outfit: 'none', zoom: 1, dx: 0, dy: 0, people: {}, out: null, sx: 0};
 const ID_SIZES = {'3x4': [3, 4], '4x6': [4, 6]};
 const ID_BGS = [['#ffffff', 'Trắng'], ['#3f87d9', 'Xanh dương'], ['#9fc9ef', 'Xanh nhạt'], ['#d9dde2', 'Xám']];
 const ID_OUTFITS = [['none', 'Giữ áo của mình'], ['m-suit', 'Nam: vest, cà vạt'], ['m-shirt', 'Nam: sơ mi trắng'], ['f-suit', 'Nữ: vest'], ['f-shirt', 'Nữ: sơ mi trắng']];
-const APP_VER = '23/12/2026 · 08:10';
+const APP_VER = '23/12/2026 · 08:40';
 $('appVer').textContent = 'Đất Việt Scan · Bản ' + APP_VER;
 const SEG_VER = '0.10.14', SEG_MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite';
 function idMsg(t){ $('idMsg').textContent = t || ''; $('idMsg').hidden = !t; }
