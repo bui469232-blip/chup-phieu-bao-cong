@@ -1301,7 +1301,15 @@ async function translate(text, from, quiet){
   for(let i = 0; i < list.length; i++){
     if(!quiet) trProg(`Đang dịch... ${i + 1}/${list.length}`);
     const u = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(list[i].t) + '&langpair=' + encodeURIComponent(from + '|vi');
-    const r = await fetch(u); if(!r.ok) throw new Error('net');
+    let r = null;
+    for(let k = 0; k < 3; k++){ // dịch vụ bận (429) hoặc lỗi tạm thời thì chờ rồi thử lại
+      try{ r = await fetch(u); }catch(e){ r = null; }
+      if(r && r.ok) break;
+      if(r && r.status !== 429 && r.status < 500) break;
+      await new Promise(z => setTimeout(z, 1500 * (k + 1)));
+    }
+    if(!r) throw new Error('net');
+    if(!r.ok) throw new Error(r.status === 429 ? 'busy' : 'http' + r.status);
     const j = await r.json(), t = (j.responseData && j.responseData.translatedText) || '';
     if(j.responseStatus != 200 || /MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(t)) throw new Error(/ALL AVAILABLE FREE/i.test(t + (j.responseDetails || '')) ? 'quota' : 'api');
     const d = document.createElement('textarea'); d.innerHTML = t; // giải mã &amp; ...
@@ -1325,6 +1333,7 @@ async function runTrans(doOcr){
   }catch(e){
     console.error(e);
     trProg(e.message === 'quota' ? 'Hôm nay đã dùng hết lượt dịch miễn phí. Mai Anh dịch tiếp được.'
+      : e.message === 'busy' ? 'Dịch vụ dịch miễn phí đang bận. Anh thử lại sau ít phút.'
       : e.message === 'tess' ? 'Không tải được bộ đọc chữ. Anh kiểm tra mạng rồi thử lại.'
       : 'Chưa dịch được. Anh kiểm tra mạng rồi bấm thử lại.');
   }finally{ $('trGo').disabled = !TR.blob; $('trAgain').disabled = false; }
@@ -1471,7 +1480,7 @@ async function tlGo(){
     TL.frozen = c; TL.R = best.R; TL.rot = best.a; TL.paras = best.paras; tlDraw(); tlMsg('Đã dịch · đưa máy sang chỗ khác để dịch tiếp', true);
   }catch(e){
     console.error(e); TL.ref = null;
-    if(run === TL.run){ tlMsg(e.message === 'quota' ? 'Hôm nay đã hết lượt dịch miễn phí' : e.message === 'tess' ? 'Không tải được bộ đọc chữ, Anh kiểm tra mạng' : 'Chưa dịch được, Anh kiểm tra mạng'); TL.still = -3000; }
+    if(run === TL.run){ tlMsg(e.message === 'quota' ? 'Hôm nay đã hết lượt dịch miễn phí' : e.message === 'busy' ? 'Dịch vụ dịch đang bận, Anh thử lại sau ít phút' : e.message === 'tess' ? 'Không tải được bộ đọc chữ, Anh kiểm tra mạng' : 'Chưa dịch được, Anh kiểm tra mạng (' + e.message + ')'); TL.still = -3000; }
   }finally{ TL.busy = false; }
 }
 function tlWrap(x, text, w){
@@ -1534,7 +1543,7 @@ const ID = {seg: null, src: null, cat: null, alpha: null, face: null, skin: '#d9
 const ID_SIZES = {'3x4': [3, 4], '4x6': [4, 6]};
 const ID_BGS = [['#ffffff', 'Trắng'], ['#3f87d9', 'Xanh dương'], ['#9fc9ef', 'Xanh nhạt'], ['#d9dde2', 'Xám']];
 const ID_OUTFITS = [['none', 'Giữ áo của mình'], ['m-suit', 'Nam: vest, cà vạt'], ['m-shirt', 'Nam: sơ mi trắng'], ['f-suit', 'Nữ: vest'], ['f-shirt', 'Nữ: sơ mi trắng']];
-const APP_VER = '23/12/2026 · 08:40';
+const APP_VER = '23/12/2026 · 08:50';
 $('appVer').textContent = 'Đất Việt Scan · Bản ' + APP_VER;
 const SEG_VER = '0.10.14', SEG_MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite';
 function idMsg(t){ $('idMsg').textContent = t || ''; $('idMsg').hidden = !t; }
