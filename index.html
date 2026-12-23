@@ -188,6 +188,64 @@ input[type=range]{width:100%;accent-color:var(--brand2);height:32px}
 #sheet li{margin:4px 0}
 #sheet .imgs img{width:100%;margin:8px 0;border:1px solid var(--line);border-radius:10px;background:#fff}
 #toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#1c1714;color:#fff;padding:10px 16px;border-radius:14px;font-size:15px;z-index:30;max-width:90vw;text-align:center;box-shadow:var(--sh)}
+.inp{font:inherit;font-size:16px;width:100%;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px}
+.inp:focus-visible{outline:3px solid var(--brand2);outline-offset:1px}
+.fl{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
+.hint3{font-size:13px;color:var(--mute);margin:8px 2px 0}
+.fcard.w{grid-column:1/-1;flex-direction:row;align-items:center;min-height:0;gap:14px;padding:14px}
+.fcard.w b{margin-top:0}.fcard.w .tx{display:flex;flex-direction:column;align-items:flex-start}
+.meta{background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:12px;margin:0 0 12px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.meta .fl.full{grid-column:1/-1}
+.meta select{min-height:46px;padding:8px 10px;border-radius:12px}
+.meta .nm{grid-column:1/-1;font-size:13px;color:var(--mute);margin:0;word-break:break-all}
+.bar .in{grid-template-columns:1.3fr 1fr 1fr 1fr}
+.bar .in.in2{grid-template-columns:1fr 1.4fr}
+.acts{grid-template-columns:repeat(3,minmax(0,1fr))}
+.lg{margin:18px 4px 8px;font-size:14px;font-weight:700;color:var(--mute)}
+.li{display:flex;gap:12px;align-items:center;width:100%;text-align:start;justify-content:flex-start;padding:10px;border-radius:16px;margin-bottom:8px;box-shadow:var(--sh);border:0}
+.li img{width:54px;height:72px;object-fit:cover;border-radius:8px;background:#fff;flex:none;border:1px solid var(--line)}
+.li b{display:block;font-size:15px;word-break:break-all;line-height:1.3}.li small{display:block;color:var(--mute);font-size:13px;font-weight:500}
+.empty{text-align:center;color:var(--mute);padding:30px 10px}
+#sign,#qr{position:fixed;inset:0;background:#0b0b0b;color:#fff;display:flex;flex-direction:column;z-index:6}
+#sign button,#qr .ctop button,#qr .qtools button{background:rgba(255,255,255,.14);color:#fff;border-color:transparent}
+#sign .ctop button,#qr .ctop button{border-radius:50%;width:48px;padding:0}
+#sign .ctop button.pri{border-radius:99px;width:auto;padding:0 18px;background:linear-gradient(135deg,var(--brand),var(--brand2))}
+.sghint{margin:0;padding:2px 16px 6px;font-size:13px;color:#ccc;text-align:center}
+#sgCv{flex:1;width:100%;min-height:0;touch-action:none;display:block}
+.sgsz{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;padding:4px 18px;font-size:13px;color:#ccc}
+.sgbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px 12px calc(14px + env(safe-area-inset-bottom))}
+.sgbar button{font-size:13px;flex-direction:column;gap:2px;min-height:58px;padding:6px 4px}
+canvas.pad{width:100%;height:220px;background:#fff;border:2px dashed var(--line);border-radius:14px;touch-action:none;display:block;margin:8px 0}
+.qbox{position:relative;flex:1;min-height:0;overflow:hidden;background:#000}
+#qrVid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.qframe{position:absolute;left:50%;top:50%;width:min(72vw,300px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:22px;box-shadow:0 0 0 999px rgba(0,0,0,.45);border:3px solid #fff;pointer-events:none}
+#qrMsg{text-align:center;padding:10px 14px 4px;font-size:15px;margin:0;font-weight:500}
+.qtools{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 12px calc(14px + env(safe-area-inset-bottom))}
+.qtools button{font-size:14px}
+.qres{position:absolute;left:0;right:0;bottom:0;background:var(--card);color:var(--ink);border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.4)}
+.qres small{color:var(--mute);font-weight:600}
+.qres pre{white-space:pre-wrap;word-break:break-all;font:inherit;font-size:17px;margin:6px 0 12px;max-height:32vh;overflow:auto}
+.qacts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.qacts button.pri{grid-column:1/-1}
+.hrow{display:block;width:100%;text-align:start;justify-content:flex-start;margin-bottom:6px;font-weight:500;word-break:break-all;min-height:44px}
+.hrow small{display:block;color:var(--mute);font-size:12px}
+.sobox{overflow:auto;max-height:55vh;border-radius:12px;background:#fff;border:1px solid var(--line);margin-top:4px}
+.sobox img{display:block;width:100%;max-width:none}
+.slrow{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:1.5fr 1fr;gap:6px}
+.slrow:first-child{border-top:0;padding-top:0}
+.slrow .t{grid-column:1/-1;font-weight:700;font-size:14px;display:flex;justify-content:space-between}
+.slrow .t em{font-style:normal;color:var(--brand2)}
+.slca{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tg{margin:14px 0 4px;font-weight:700;font-size:14px;color:var(--brand2)}
+.prow{border:1px solid var(--line);border-radius:14px;padding:8px;margin-bottom:8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.prow .nmi{grid-column:1/-1;display:grid;grid-template-columns:1fr auto auto;gap:6px}
+.prow .fl{font-size:11px}
+.prow .inp,.prow select{min-height:42px;padding:6px 8px;font-size:15px;border-radius:10px}
+.prow .gc{grid-column:span 2}
+.prow .x{min-height:42px;min-width:42px;padding:0;border-radius:10px}
+.prow.off{opacity:.75}
+.inp.unsure,select.unsure{background:#fff4c2;border-color:#e0b400;color:#1b1715}
+.warnb{background:#fff4c2;color:#5a4500;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -199,6 +257,12 @@ input[type=range]{width:100%;accent-color:var(--brand2);height:32px}
 <main>
   <div id="list" hidden>
     <div class="sec"><div><b>Tài liệu đang làm</b><span id="cnt"></span></div><div class="secb"><button id="bSel">Chọn</button><button id="bClear">Làm mới</button></div></div>
+    <div class="meta" id="meta">
+      <label class="fl">Loại<select id="mKind"></select></label>
+      <label class="fl">Tổ<select id="mTeam"></select></label>
+      <label class="fl full">Ngày<input type="date" id="mDate" class="inp"></label>
+      <p class="nm" id="mName"></p>
+    </div>
     <div class="grid" id="grid"></div>
   </div>
   <div class="hero lift" id="hero">
@@ -211,8 +275,11 @@ input[type=range]{width:100%;accent-color:var(--brand2);height:32px}
       </div>
     </div>
     <div class="fgrid">
+      <button class="fcard" id="bTbl"><span class="fi"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11M15 9v11"/></svg></span><b>Bảng báo công</b><small>Nhập theo sổ, xuất file Excel</small><svg class="i chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+      <button class="fcard" id="bLib"><span class="fi"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><b>Kho tài liệu</b><small>Tìm lại phiếu, sổ đã quét theo ngày, tổ</small><svg class="i chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
       <button class="fcard" id="bTrans"><span class="fi"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h8M8 3v2M5.5 5c0 4 3 7 6.5 8M10.5 5c0 4-2.5 7-6.5 9"/><path d="M13 21l4-10 4 10M14.5 17.5h5"/></svg></span><b>Dịch chữ</b><small>Chữ nước ngoài sang tiếng Việt, đọc to</small><svg class="i chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
       <button class="fcard" id="bIdp"><span class="fi"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7 18c1-2.5 3-3.5 5-3.5s4 1 5 3.5"/></svg></span><b>Ảnh thẻ</b><small>3x4, 4x6, đổi nền, trang phục, làm đẹp</small><svg class="i chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+      <button class="fcard w" id="bQr"><span class="fi"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z"/><path d="M14 14h2v2h-2zM18 14h2M14 18h2v2M18 18h2v2"/></svg></span><span class="tx"><b>Quét QR, mã vạch</b><small>Đọc mã trên hàng hoá, hoá đơn, giấy tờ</small></span><svg class="i chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
     </div>
     <div class="tipc"><svg class="i" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span>Chụp nơi đủ sáng, thấy đủ 4 góc phiếu, tránh bóng tay che lên phiếu. Ảnh xử lý ngay trên máy.</span></div>
     <p class="ver foot" id="appVer"></p>
@@ -222,6 +289,78 @@ input[type=range]{width:100%;accent-color:var(--brand2);height:32px}
   <button class="pri" id="bShare"><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg><span id="bShareT">Gửi Zalo, FB</span></button>
   <button id="bJpg"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Lưu ảnh</button>
   <button id="bPdf"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/></svg>Lưu PDF</button>
+  <button id="bKeep"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9 13l3 3 3-3"/></svg>Lưu kho</button>
+</div></div>
+</section>
+
+<section id="lib" class="view" hidden>
+<div class="appbar"><div class="in">
+  <button class="ib" id="lbBack" aria-label="Về màn đầu"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <b>Kho tài liệu</b>
+</div></div>
+<main>
+  <input type="search" id="lbQ" class="inp mt" placeholder="Tìm theo tên, tổ, ngày (vd 23-12, GCTH)" aria-label="Tìm tài liệu">
+  <div class="chipz mt" id="lbKinds"></div>
+  <div id="lbList"></div>
+  <p class="ver foot" id="lbUse"></p>
+</main>
+</section>
+
+<section id="sign" class="view" hidden>
+  <div class="ctop"><button id="sgCancel" aria-label="Huỷ"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><b>Ký tên lên trang</b><button class="pri" id="sgOk">Xong</button></div>
+  <p class="sghint" id="sgHint">Chạm vào trang để đặt chữ ký, kéo để dời, hai ngón để to nhỏ</p>
+  <canvas id="sgCv"></canvas>
+  <div class="sgsz"><span>Cỡ chữ ký</span><input type="range" id="sgSize" min="6" max="70" value="25" aria-label="Cỡ chữ ký"></div>
+  <div class="sgbar">
+    <button id="sgAdd"><svg class="i" viewBox="0 0 24 24"><path d="M3 17c3-1 4-8 7-8s1 7 4 7 3-3 5-3"/><path d="M3 21h18"/></svg>Thêm chữ ký</button>
+    <button id="sgDel"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>Bỏ chữ ký</button>
+    <button id="sgRedo"><svg class="i" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Ký lại mẫu</button>
+  </div>
+</section>
+
+<section id="qr" class="view" hidden>
+  <div class="ctop"><button id="qrClose" aria-label="Đóng"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><b>Quét QR, mã vạch</b><button id="qrTorch" aria-pressed="false" aria-label="Bật đèn"><svg class="i" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></button></div>
+  <div class="qbox"><video id="qrVid" playsinline muted></video><div class="qframe"></div></div>
+  <p id="qrMsg">Đưa mã QR hoặc mã vạch vào trong khung</p>
+  <div class="qtools"><button id="qrPick"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 9"/></svg>Quét từ ảnh</button><button id="qrHist"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>Đã quét</button></div>
+  <div class="qres" id="qrRes" hidden><small id="qrType"></small><pre id="qrText"></pre><div class="qacts" id="qrActs"></div></div>
+</section>
+
+<section id="tbl" class="view" hidden>
+<div class="appbar"><div class="in">
+  <button class="ib" id="tbBack" aria-label="Về màn đầu"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <b>Bảng báo công</b>
+  <button id="tbList">Các ngày</button>
+</div></div>
+<main>
+  <div class="card">
+    <div class="row2"><label class="fl">Ngày công<input type="date" id="tbDate" class="inp"></label><label class="fl">Bộ phận<input type="text" id="tbDept" class="inp" list="tbDeptL"></label></div>
+    <datalist id="tbDeptL"><option>SC-GC-TH</option><option>Sa mốt</option><option>BXPV</option></datalist>
+    <p class="hint3" id="tbSaved"></p>
+  </div>
+  <div class="card">
+    <div class="ch"><b>Ảnh trang sổ</b><button id="tbImgPick">Chọn ảnh sổ</button></div>
+    <div class="sobox" id="tbImgBox" hidden><img id="tbImg" alt="Trang sổ báo công"></div>
+    <div class="row2 mt" id="tbZoom" hidden><button data-z="-1">Thu nhỏ</button><button data-z="1">Phóng to</button></div>
+    <button class="pri wide2" id="tbRead" hidden><svg class="i" viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M8 10h8M8 14h5"/></svg>Đọc chữ viết tay vào bảng</button>
+    <p class="hint3" id="tbImgHint">Chọn trang sổ vừa quét để nhìn và nhập cho nhanh.</p>
+  </div>
+  <div class="card">
+    <div class="ch"><b>Sản lượng giao bán</b><span class="hint3">m² từng ca</span></div>
+    <div id="tbSL"></div>
+  </div>
+  <div class="card">
+    <div class="ch"><b>Chấm công</b><span class="hint3" id="tbCnt"></span></div>
+    <div id="tbWarn" class="warnb" hidden></div>
+    <div id="tbRows"></div>
+    <div class="row2 mt"><button id="tbAdd">+ Thêm người</button><button id="tbRoster">Danh sách tên</button></div>
+  </div>
+  <datalist id="vtList"><option>MC</option><option>MT</option><option>MN</option><option>PMN</option><option>VHNM</option><option>VHSM</option><option>TPTC</option><option>TP</option><option>TC</option><option>TT</option><option>TP1</option><option>PVH</option><option>VS</option><option>TP2</option><option>VHM</option><option>BX PTC</option></datalist>
+  <p class="hint3 foot">Bảng chỉ lưu trên máy này, không gửi đi đâu.</p>
+</main>
+<div class="bar"><div class="in in2">
+  <button id="tbSave"><svg class="i" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h8M8 21v-7h8v7"/></svg>Lưu bảng</button>
+  <button class="pri" id="tbXls"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 12l4 5M13 12l-4 5"/></svg>Xuất Excel</button>
 </div></div>
 </section>
 
@@ -237,6 +376,7 @@ input[type=range]{width:100%;accent-color:var(--brand2);height:32px}
   <div class="acts">
     <button id="bCrop"><svg class="i" viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2"/></svg>Chỉnh góc</button>
     <button id="bRot"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Xoay</button>
+    <button id="bSign"><svg class="i" viewBox="0 0 24 24"><path d="M3 17c3-1 4-8 7-8s1 7 4 7 3-3 5-3"/><path d="M3 21h18"/></svg>Ký tên</button>
     <button id="bShare1"><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>Gửi</button>
     <button id="bTrans1"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h8M8 3v2M5.5 5c0 4 3 7 6.5 8M10.5 5c0 4-2.5 7-6.5 9"/><path d="M13 21l4-10 4 10M14.5 17.5h5"/></svg>Dịch</button>
     <button id="bDel"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg><span class="lb">Xoá</span></button>
@@ -376,8 +516,9 @@ input[type=range]{width:100%;accent-color:var(--brand2);height:32px}
 {
 const $ = id => document.getElementById(id);
 const MAXSRC = 2600, MAXOUT = 2000;
-const MODES = [['color','Tăng nét'],['bw','Đen trắng'],['gray','Xám'],['orig','Màu gốc']];
+const MODES = [['ink','Rõ chữ'],['color','Tăng nét'],['bw','Đen trắng'],['gray','Xám'],['orig','Màu gốc']];
 const S = {pages: [], cur: -1, next: 1, crop: null, selMode: false, sel: new Set()};
+try{ S.lastMode = localStorage.getItem('mode') || null; }catch(e){}
 let warpCache = {id: null};
 let dl = null, dlTried = false;
 
@@ -396,8 +537,8 @@ async function decode(blob){
 const toBlob = (c, q) => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('blob')), 'image/jpeg', q));
 function pad(n){ return String(n).padStart(2, '0'); }
 function stamp(){ const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`; }
-function fname(p, ext){ return `phieu-bao-cong_${p.stamp}_trang-${p.n}.${ext}`; }
-function show(v){ if(v !== 'camv') closeCam(); if(v !== 'idcam' && typeof icStop === 'function' && IC.stream) icStop(); if(v !== 'trlive' && typeof tlStop === 'function' && TL.stream) tlStop(); for(const id of ['home','page','crop','camv','trans','idp','idcam','trlive']) $(id).hidden = id !== v; window.scrollTo(0, 0); }
+function fname(p, ext){ const i = S.pages.indexOf(p); return `${baseName()}_trang-${i < 0 ? p.n : i + 1}.${ext}`; }
+function show(v){ if(v !== 'camv') closeCam(); if(v !== 'idcam' && typeof icStop === 'function' && IC.stream) icStop(); if(v !== 'trlive' && typeof tlStop === 'function' && TL.stream) tlStop(); if(v !== 'qr' && typeof QR !== 'undefined' && QR && QR.stream) qrStop(); for(const id of ['home','page','crop','camv','trans','idp','idcam','trlive','lib','sign','qr','tbl']) $(id).hidden = id !== v; window.scrollTo(0, 0); }
 
 /* ---------- ảnh nguồn ---------- */
 async function srcCanvas(file){
@@ -654,7 +795,7 @@ function enhance(src, W, H, mode){
   if(mode === 'orig') return d;
   const bg = background(d, W, H), w = bg.w, h = bg.h, S = bg.S, R = bg.c[0], G = bg.c[1], B = bg.c[2];
   const lv = (n, lo, hi) => { const t = (n - lo) / (hi - lo); return t < 0 ? 0 : t > 1 ? 1 : t; };
-  const N = W*H, L = mode === 'color' ? null : new Float32Array(N), hist = new Uint32Array(256);
+  const N = W*H, L = mode === 'color' || mode === 'ink' ? null : new Float32Array(N), hist = new Uint32Array(256);
   const pw = new Float32Array(256); for(let i = 0; i < 256; i++) pw[i] = Math.pow(i / 255, mode === 'gray' ? 1.5 : 1.35);
   for(let y = 0; y < H; y++){
     let gy = (y + 0.5) / S - 0.5; if(gy < 0) gy = 0; if(gy > h - 1) gy = h - 1;
@@ -668,7 +809,13 @@ function enhance(src, W, H, mode){
       const bgc = G[k00]*w00 + G[k10]*w10 + G[k01]*w01 + G[k11]*w11;
       const bb = B[k00]*w00 + B[k10]*w10 + B[k01]*w01 + B[k11]*w11;
       const p = y*W + x, i = p*4;
-      if(mode === 'color'){
+      if(mode === 'ink'){
+        // rõ chữ: giấy trắng hẳn (xoá bóng tay, ố vàng), nét bút đậm lên nhưng giữ màu mực (xanh, đỏ, đen)
+        const rn = Math.min(1, d[i]/br), gn = Math.min(1, d[i+1]/bgc), bn = Math.min(1, d[i+2]/bb);
+        const v = 0.3*rn + 0.59*gn + 0.11*bn;
+        let a = 1 - lv(v, 0.42, 0.86); a = Math.pow(a, 0.65);
+        d[i] = 255*(1 - a) + a*255*rn*rn*rn; d[i+1] = 255*(1 - a) + a*255*gn*gn*gn; d[i+2] = 255*(1 - a) + a*255*bn*bn*bn;
+      } else if(mode === 'color'){
         const r = pw[(lv(d[i]/br, 0.1, 0.9) * 255) | 0], g = pw[(lv(d[i+1]/bgc, 0.1, 0.9) * 255) | 0], b = pw[(lv(d[i+2]/bb, 0.1, 0.9) * 255) | 0];
         const l = 0.3*r + 0.59*g + 0.11*b;
         d[i] = 255 * (l + (r - l) * 1.3); d[i+1] = 255 * (l + (g - l) * 1.3); d[i+2] = 255 * (l + (b - l) * 1.3);
@@ -685,8 +832,16 @@ function enhance(src, W, H, mode){
     for(let p = 0, i = 0; p < N; p++, i += 4){ const v = 255 * lv(L[p], t - 0.07, t + 0.05); d[i] = d[i+1] = d[i+2] = v; }
     return d;
   }
+  if(mode === 'ink'){ // nét mảnh thì dày thêm một chút: trộn với ảnh lấy điểm tối nhất quanh 3x3
+    const c0 = new Uint8ClampedArray(d), rw = W*4;
+    for(let y = 1; y < H-1; y++) for(let x = 1; x < W-1; x++){
+      const i = (y*W + x)*4; let li = i, lm = c0[i] + c0[i+1] + c0[i+2];
+      for(const j of [i-4, i+4, i-rw, i+rw]){ const lj = c0[j] + c0[j+1] + c0[j+2]; if(lj < lm){ lm = lj; li = j; } }
+      if(li !== i) for(let ch = 0; ch < 3; ch++) d[i+ch] = (c0[i+ch] + c0[li+ch]) >> 1;
+    }
+  }
   // làm sắc nét
-  const c = new Uint8ClampedArray(d), row = W*4, amt = mode === 'gray' ? 0.6 : 0.55;
+  const c = new Uint8ClampedArray(d), row = W*4, amt = mode === 'gray' ? 0.6 : mode === 'ink' ? 0.4 : 0.55;
   for(let y = 1; y < H-1; y++) for(let x = 1; x < W-1; x++){
     const i = (y*W + x) * 4;
     for(let ch = 0; ch < 3; ch++){ const k = i + ch, v = c[k]; d[k] = v + amt * (4*v - c[k-4] - c[k+4] - c[k-row] - c[k+row]); }
@@ -737,6 +892,7 @@ async function getWarp(p){
 async function finish(p, W, H, outBuf){
   const c = canvas(W, H); c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(outBuf), W, H), 0, 0);
   const out = rotate(c, p.rot);
+  if(p.marks && p.marks.length){ p.baseBlob = await toBlob(out, 0.9); await drawMarks(out, p.marks); } else p.baseBlob = null;
   p.outBlob = await toBlob(out, 0.9); p.ow = out.width; p.oh = out.height;
   if(p.outUrl) URL.revokeObjectURL(p.outUrl);
   p.outUrl = URL.createObjectURL(p.outBlob);
@@ -815,7 +971,7 @@ function openPage(i){
   const c = $('chips'); c.textContent = '';
   for(const [k, t] of MODES){
     const b = document.createElement('button'); b.textContent = t; b.setAttribute('aria-pressed', p.mode === k);
-    b.onclick = async () => { if(p.mode === k) return; p.mode = k; S.lastMode = k; await render(p); busy(); openPage(i); };
+    b.onclick = async () => { if(p.mode === k) return; p.mode = k; S.lastMode = k; try{ localStorage.setItem('mode', k); }catch(e){} await render(p); busy(); openPage(i); };
     c.append(b);
   }
   show('page');
@@ -965,14 +1121,14 @@ function holdToSave(pages){
     s.append(box);
   });
 }
-async function send(pages){
-  if(!pages.length) return;
-  const files = pages.map(p => new File([p.outBlob], fname(p, 'jpg'), {type: 'image/jpeg'}));
+async function send(pages){ if(pages.length) await sendItems(pages.map(p => ({name: fname(p, 'jpg'), blob: p.outBlob}))); }
+async function sendItems(items){
+  const files = items.map(it => new File([it.blob], it.name, {type: 'image/jpeg'}));
   try{
     if(navigator.canShare && navigator.canShare({files})){ await navigator.share({files}); return; }
   }catch(e){ if(e?.name === 'AbortError') return; }
-  const n = await saveFiles(pages.map((p, i) => ({name: fname(p, 'jpg'), blob: p.outBlob})));
-  if(n > 0) guide(n); else if(n < 0) holdToSave(pages);
+  const n = await saveFiles(items);
+  if(n > 0) guide(n); else if(n < 0) holdToSave(items.map(it => ({outUrl: URL.createObjectURL(it.blob)})));
 }
 function target(){ return S.selMode && S.sel.size ? S.pages.filter(p => S.sel.has(p)) : S.pages; }
 $('bSel').onclick = () => {
@@ -990,7 +1146,7 @@ $('bPdf').onclick = async () => {
   busy('Đang tạo PDF...'); await tick();
   const ps = target(); let pdf; try{ pdf = await makePdf(ps); }catch(e){ busy(); toast('Không tạo được PDF.'); return; }
   busy();
-  const p0 = ps[0], n = await saveFiles([{name: `phieu-bao-cong_${p0.stamp}_${ps.length}-trang.pdf`, blob: pdf}]);
+  const p0 = ps[0], n = await saveFiles([{name: `${baseName()}_${ps.length}-trang.pdf`, blob: pdf}]);
   if(n > 0) toast('Đã lưu file PDF vào máy'); else if(n < 0) toast('Ở đây chưa lưu được PDF. Anh mở app trên trình duyệt Chrome để lưu.');
 };
 $('bClear').onclick = () => {
@@ -998,7 +1154,7 @@ $('bClear').onclick = () => {
   if(S.selMode){ S.selMode = false; drawHome(); return; }
   if(b.dataset.sure !== '1'){ b.dataset.sure = '1'; b.textContent = 'Bấm lần nữa để xoá hết'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Làm mới'; }, 3000); return; }
   b.dataset.sure = ''; b.textContent = 'Làm mới';
-  S.pages.forEach(p => URL.revokeObjectURL(p.outUrl)); S.pages = []; warpCache = {id: null}; drawHome();
+  S.pages.forEach(p => URL.revokeObjectURL(p.outUrl)); S.pages = []; S.docId = null; warpCache = {id: null}; drawHome();
 };
 
 /* ---------- camera trực tiếp: khung bám phiếu, tự chụp khi yên và nét, zoom 2 ngón, chụp nhiều trang ---------- */
@@ -1593,7 +1749,7 @@ const ID = {seg: null, src: null, cat: null, alpha: null, face: null, skin: '#d9
 const ID_SIZES = {'3x4': [3, 4], '4x6': [4, 6]};
 const ID_BGS = [['#ffffff', 'Trắng'], ['#3f87d9', 'Xanh dương'], ['#9fc9ef', 'Xanh nhạt'], ['#d9dde2', 'Xám']];
 const ID_OUTFITS = [['none', 'Giữ áo của mình'], ['m-suit', 'Nam: vest, cà vạt'], ['m-shirt', 'Nam: sơ mi trắng'], ['f-suit', 'Nữ: vest'], ['f-shirt', 'Nữ: sơ mi trắng']];
-const APP_VER = '23/12/2026 · 09:55';
+const APP_VER = '23/12/2026 · 11:30';
 $('appVer').textContent = 'Đất Việt Scan · Bản ' + APP_VER;
 const SEG_VER = '0.10.14', SEG_MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite';
 function idMsg(t){ $('idMsg').textContent = t || ''; $('idMsg').hidden = !t; }
@@ -1984,6 +2140,562 @@ if(location.hash === '#idtest') setTimeout(() => {
   for(let i = 0; i < W*H; i++){ cat[i] = Math.round(d[i*4] / 60); al[i] = cat[i] ? 255 : 0; }
   openIdp(); idSetData(c, cat, al);
 }, 300);
+
+/* ---------- đặt tên theo loại, tổ, ngày ---------- */
+function ls(k, v){ try{ if(v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); return true; }catch(e){ return v === undefined ? null : false; } }
+const KINDS = [['sobc','Sổ báo công','SoBaoCong'],['sosl','Sổ sản lượng','SoSanLuong'],['phieu','Phiếu báo công','PhieuBaoCong'],['khac','Tài liệu khác','TaiLieu']];
+const TEAMS = ['SC-GC-TH','GCNL','Tạo hình','Sơ chế','Sa mốt','BXPV','Khác'];
+const ascii = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
+const slug = s => ascii(s).replace(/[^A-Za-z0-9-]+/g, '');
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const dmy = (iso, sep) => (iso || '').split('-').reverse().join(sep || '-');
+const kindName = k => (KINDS.find(x => x[0] === k) || KINDS[3])[1];
+var META = {kind: ls('kind') || 'sobc', team: ls('team') || 'SC-GC-TH', date: today()};
+function baseName(){ const k = KINDS.find(x => x[0] === META.kind) || KINDS[3]; return `${k[2]}_${slug(META.team)}_${dmy(META.date)}`; }
+function metaUI(){
+  const k = $('mKind'), t = $('mTeam');
+  if(!k.options.length){
+    for(const [v, n] of KINDS) k.append(new Option(n, v));
+    for(const n of TEAMS) t.append(new Option(n, n));
+    k.onchange = () => { META.kind = k.value; ls('kind', k.value); metaUI(); };
+    t.onchange = () => { META.team = t.value; ls('team', t.value); metaUI(); };
+    $('mDate').onchange = () => { META.date = $('mDate').value || today(); metaUI(); };
+  }
+  if(!TEAMS.includes(META.team)) t.append(new Option(META.team, META.team));
+  k.value = META.kind; t.value = META.team; $('mDate').value = META.date;
+  $('mName').textContent = `Tên file: ${baseName()}_trang-1.jpg`;
+}
+
+/* ---------- kho tài liệu (lưu trên máy bằng IndexedDB) ---------- */
+let DBP = null;
+function db(){
+  if(!DBP) DBP = new Promise((res, rej) => {
+    const r = indexedDB.open('dvscan', 1);
+    r.onupgradeneeded = () => { const d = r.result; if(!d.objectStoreNames.contains('docs')) d.createObjectStore('docs', {keyPath: 'id', autoIncrement: true}); };
+    r.onsuccess = () => res(r.result); r.onerror = () => { DBP = null; rej(r.error); };
+  });
+  return DBP;
+}
+async function dbDo(mode, fn){
+  const d = await db();
+  return new Promise((res, rej) => { const t = d.transaction('docs', mode); let out; const q = fn(t.objectStore('docs')); if(q) q.onsuccess = () => out = q.result; t.oncomplete = () => res(out); t.onerror = t.onabort = () => rej(t.error); });
+}
+const dbAll = () => dbDo('readonly', s => s.getAll());
+const dbPut = doc => dbDo('readwrite', s => s.put(doc));
+const dbDel = id => dbDo('readwrite', s => s.delete(id));
+async function thumbOf(blob){
+  const im = await decode(blob), k = 200 / Math.max(im.naturalWidth, im.naturalHeight), c = canvas(Math.max(1, Math.round(im.naturalWidth*k)), Math.max(1, Math.round(im.naturalHeight*k)));
+  c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return toBlob(c, .75);
+}
+async function saveDoc(){
+  const ps = target(); if(!ps.length) return;
+  busy('Đang lưu vào kho...'); await tick();
+  try{
+    await Promise.all(ps.map(p => p.warpReady));
+    const pages = ps.map(p => ({file: p.file, warp: p.warpBlob || null, out: p.outBlob, quad: p.quad, rot: p.rot, mode: p.mode, marks: p.marks || null, ow: p.ow, oh: p.oh}));
+    const doc = {name: baseName(), kind: META.kind, team: META.team, date: META.date, created: Date.now(), n: pages.length, thumb: await thumbOf(ps[0].outBlob), pages};
+    const whole = ps.length === S.pages.length;
+    if(S.docId && whole) doc.id = S.docId;
+    const id = await dbPut(doc); if(whole) S.docId = id;
+    try{ navigator.storage?.persist?.(); }catch(e){}
+    busy(); toast(`Đã lưu vào kho: ${doc.name}, ${doc.n} trang`);
+  }catch(e){ console.error(e); busy(); toast('Chưa lưu được vào kho. Máy có thể đã đầy bộ nhớ.'); }
+}
+const LB = {kind: 'all', docs: []};
+async function openLib(){
+  show('lib'); $('lbList').textContent = '';
+  try{ LB.docs = await dbAll(); }catch(e){ LB.docs = []; toast('Không mở được kho trên máy này.'); }
+  drawLib();
+  try{ const e = await navigator.storage.estimate(); $('lbUse').textContent = `Kho đang dùng khoảng ${Math.max(1, Math.round(e.usage / 1048576))} MB bộ nhớ máy`; }catch(e){}
+}
+function drawLib(){
+  chipRow($('lbKinds'), [['all', 'Tất cả'], ...KINDS.map(k => [k[0], k[1]])], LB.kind, k => { LB.kind = k; drawLib(); });
+  const q = ascii($('lbQ').value.trim().toLowerCase()).replace(/\//g, '-');
+  const list = LB.docs.filter(d => (LB.kind === 'all' || d.kind === LB.kind) && (!q || ascii(`${d.name} ${d.team} ${dmy(d.date)} ${kindName(d.kind)}`).toLowerCase().includes(q)))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created);
+  const box = $('lbList'); box.textContent = '';
+  if(!list.length){ box.append(el('p', LB.docs.length ? 'Không thấy tài liệu nào khớp.' : 'Kho chưa có gì. Quét xong, Anh bấm Lưu kho ở màn đầu.')); box.lastChild.className = 'empty'; return; }
+  let last = '';
+  for(const d of list){
+    if(d.date !== last){ last = d.date; const h = el('p', `Ngày ${dmy(d.date, '/')}`); h.className = 'lg'; box.append(h); }
+    const b = el('button'); b.className = 'li';
+    const im = el('img'); im.alt = ''; im.src = URL.createObjectURL(d.thumb); im.onload = () => URL.revokeObjectURL(im.src);
+    const tx = el('div'); tx.append(el('b', d.name), el('small', `${kindName(d.kind)} · ${d.team} · ${d.n} trang`));
+    b.append(im, tx); b.onclick = () => docSheet(d); box.append(b);
+  }
+}
+function docPages(d){ return d.pages.map(pg => ({outBlob: pg.out, ow: pg.ow, oh: pg.oh})); }
+function docSheet(d){
+  sheet(s => {
+    s.append(el('h3', d.name), el('p', `${kindName(d.kind)} · ${d.team} · ${d.n} trang · ngày ${dmy(d.date, '/')}`));
+    const g = el('div'); g.className = 'stack';
+    const b1 = el('button', 'Mở để sửa, ký, gửi'); b1.className = 'pri'; b1.onclick = () => openDoc(d);
+    const b2 = el('button', 'Gửi Zalo, FB'); b2.onclick = () => { $('sheet').hidden = true; sendItems(d.pages.map((pg, i) => ({name: `${d.name}_trang-${i+1}.jpg`, blob: pg.out}))); };
+    const b3 = el('button', 'Lưu PDF'); b3.onclick = async () => { $('sheet').hidden = true; busy('Đang tạo PDF...'); await tick(); try{ const pdf = await makePdf(docPages(d)); busy(); const n = await saveFiles([{name: `${d.name}_${d.n}-trang.pdf`, blob: pdf}]); toast(n > 0 ? 'Đã lưu file PDF vào máy' : 'Chưa lưu được PDF ở đây.'); }catch(e){ busy(); toast('Không tạo được PDF.'); } };
+    const b4 = el('button', 'Xoá khỏi kho'); b4.onclick = async () => {
+      if(b4.dataset.sure !== '1'){ b4.dataset.sure = '1'; b4.textContent = 'Bấm lần nữa để xoá hẳn'; return; }
+      try{ await dbDel(d.id); }catch(e){ toast('Chưa xoá được.'); return; }
+      if(S.docId === d.id) S.docId = null;
+      $('sheet').hidden = true; LB.docs = LB.docs.filter(x => x !== d); drawLib(); toast('Đã xoá khỏi kho');
+    };
+    g.append(b1, b2, b3, b4); s.append(g);
+  });
+}
+function openDoc(d){
+  $('sheet').hidden = true;
+  const go = () => {
+    for(const p of S.pages) if(p.outUrl) URL.revokeObjectURL(p.outUrl);
+    S.pages = []; S.sel.clear(); S.selMode = false;
+    for(const pg of d.pages){
+      const p = {id: S.next, n: S.next, file: pg.file, quad: pg.quad, rot: pg.rot || 0, mode: pg.mode, marks: pg.marks || null, stamp: stamp(), warpBlob: pg.warp, outBlob: pg.out, ow: pg.ow, oh: pg.oh};
+      p.warpReady = pg.warp ? Promise.resolve() : srcCanvas(pg.file).then(src => rewarp(p, src)).catch(() => {});
+      p.outUrl = URL.createObjectURL(pg.out); S.next++; S.pages.push(p);
+    }
+    S.docId = d.id; Object.assign(META, {kind: d.kind, team: d.team, date: d.date}); metaUI(); drawHome(); show('home');
+    toast(`Đã mở ${d.name}`);
+  };
+  if(S.pages.length && S.docId !== d.id){
+    sheet(s => { s.append(el('h3', 'Thay tài liệu đang làm?'), el('p', `Các trang đang làm (${S.pages.length} trang) sẽ được thay bằng tài liệu này. Trang nào chưa lưu kho sẽ mất.`)); const b = el('button', 'Mở tài liệu từ kho'); b.className = 'pri'; b.style.width = '100%'; b.style.marginBottom = '8px'; b.onclick = () => { $('sheet').hidden = true; go(); }; s.append(b); });
+  } else go();
+}
+
+/* ---------- chữ ký trên trang ---------- */
+const MK = {sig: null};
+async function sigImg(){
+  const s = ls('sigImg'); if(!s) return null;
+  if(MK.sig && MK.sig.src === s) return MK.sig;
+  const im = new Image(); im.src = s; await im.decode(); MK.sig = im; return im;
+}
+async function drawMarks(c, marks){
+  const im = await sigImg(); if(!im) return;
+  const x = c.getContext('2d'); x.save(); x.globalCompositeOperation = 'multiply';
+  for(const m of marks){ const w = m.w * c.width, h = w * im.naturalHeight / im.naturalWidth; x.drawImage(im, m.x * c.width - w/2, m.y * c.height - h/2, w, h); }
+  x.restore();
+}
+var SG = {p: null, base: null, marks: [], sel: -1, V: null, ptr: new Map(), drag: null, pinch: null};
+async function openSign(){
+  const p = S.pages[S.cur]; busy('Đang mở trang...'); await tick();
+  try{
+    if(p.marks && p.marks.length && !p.baseBlob) await render(p);
+    SG.base = await decode(p.baseBlob || p.outBlob); await sigImg();
+  }catch(e){ busy(); toast('Không mở được trang.'); return; }
+  busy(); SG.p = p; SG.marks = (p.marks || []).map(m => ({...m})); SG.sel = SG.marks.length - 1;
+  show('sign'); sgLayout();
+  if(!ls('sigImg')) sigPad(() => sgAdd());
+}
+function sgLayout(){
+  const cv = $('sgCv'), r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, b = SG.base;
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+  const k = Math.min((cv.width - 24*dpr) / b.naturalWidth, (cv.height - 24*dpr) / b.naturalHeight);
+  SG.V = {k, dpr, W: b.naturalWidth, H: b.naturalHeight, ox: (cv.width - b.naturalWidth*k) / 2, oy: (cv.height - b.naturalHeight*k) / 2};
+  sgDraw();
+}
+function sgBox(m){ const V = SG.V, im = MK.sig, w = m.w * V.W * V.k, h = w * im.naturalHeight / im.naturalWidth; return [V.ox + m.x * V.W * V.k - w/2, V.oy + m.y * V.H * V.k - h/2, w, h]; }
+function sgDraw(){
+  const cv = $('sgCv'), x = cv.getContext('2d'), V = SG.V; if(!V) return;
+  x.fillStyle = '#0b0b0b'; x.fillRect(0, 0, cv.width, cv.height);
+  x.drawImage(SG.base, V.ox, V.oy, V.W * V.k, V.H * V.k);
+  if(MK.sig) SG.marks.forEach((m, i) => {
+    const [bx, by, bw, bh] = sgBox(m);
+    x.save(); x.globalCompositeOperation = 'multiply'; x.drawImage(MK.sig, bx, by, bw, bh); x.restore();
+    if(i === SG.sel){ x.strokeStyle = '#ffb020'; x.lineWidth = 2 * V.dpr; x.setLineDash([6*V.dpr, 4*V.dpr]); x.strokeRect(bx - 4*V.dpr, by - 4*V.dpr, bw + 8*V.dpr, bh + 8*V.dpr); x.setLineDash([]); }
+  });
+  const m = SG.marks[SG.sel]; $('sgSize').disabled = $('sgDel').disabled = !m; if(m) $('sgSize').value = Math.round(m.w * 100);
+}
+function sgPt(e){ const r = $('sgCv').getBoundingClientRect(), V = SG.V; return [((e.clientX - r.left) * V.dpr - V.ox) / (V.W * V.k), ((e.clientY - r.top) * V.dpr - V.oy) / (V.H * V.k)]; }
+function sgHit(e){
+  if(!MK.sig) return -1; const r = $('sgCv').getBoundingClientRect(), px = (e.clientX - r.left) * SG.V.dpr, py = (e.clientY - r.top) * SG.V.dpr;
+  for(let i = SG.marks.length - 1; i >= 0; i--){ const [bx, by, bw, bh] = sgBox(SG.marks[i]); if(px >= bx - 10 && px <= bx + bw + 10 && py >= by - 10 && py <= by + bh + 10) return i; }
+  return -1;
+}
+const clamp01 = v => Math.min(1, Math.max(0, v));
+$('sgCv').addEventListener('pointerdown', e => {
+  $('sgCv').setPointerCapture(e.pointerId); SG.ptr.set(e.pointerId, e);
+  if(SG.ptr.size === 2 && SG.sel >= 0){ const [a, b] = [...SG.ptr.values()]; SG.pinch = {d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), w: SG.marks[SG.sel].w}; SG.drag = null; return; }
+  if(SG.ptr.size !== 1) return;
+  const i = sgHit(e), pt = sgPt(e);
+  if(i >= 0){ SG.sel = i; const m = SG.marks[i]; SG.drag = {dx: pt[0] - m.x, dy: pt[1] - m.y}; }
+  else if(SG.sel >= 0){ const m = SG.marks[SG.sel]; m.x = clamp01(pt[0]); m.y = clamp01(pt[1]); SG.drag = {dx: 0, dy: 0}; }
+  else if(MK.sig && pt[0] >= 0 && pt[0] <= 1 && pt[1] >= 0 && pt[1] <= 1){ SG.marks.push({x: pt[0], y: pt[1], w: .25}); SG.sel = SG.marks.length - 1; SG.drag = {dx: 0, dy: 0}; }
+  sgDraw();
+});
+$('sgCv').addEventListener('pointermove', e => {
+  if(!SG.ptr.has(e.pointerId)) return; SG.ptr.set(e.pointerId, e);
+  const m = SG.marks[SG.sel]; if(!m) return;
+  if(SG.pinch && SG.ptr.size === 2){ const [a, b] = [...SG.ptr.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); m.w = Math.min(.8, Math.max(.05, SG.pinch.w * d / SG.pinch.d)); sgDraw(); return; }
+  if(SG.drag){ const pt = sgPt(e); m.x = clamp01(pt[0] - SG.drag.dx); m.y = clamp01(pt[1] - SG.drag.dy); sgDraw(); }
+});
+const sgUp = e => { SG.ptr.delete(e.pointerId); if(SG.ptr.size < 2) SG.pinch = null; if(!SG.ptr.size) SG.drag = null; };
+$('sgCv').addEventListener('pointerup', sgUp); $('sgCv').addEventListener('pointercancel', sgUp);
+$('sgSize').oninput = () => { const m = SG.marks[SG.sel]; if(m){ m.w = $('sgSize').value / 100; sgDraw(); } };
+async function sgAdd(){ if(!ls('sigImg')){ sigPad(() => sgAdd()); return; } await sigImg(); SG.marks.push({x: .72, y: .88, w: .25}); SG.sel = SG.marks.length - 1; sgDraw(); }
+$('sgAdd').onclick = () => sgAdd();
+$('sgDel').onclick = () => { if(SG.sel < 0) return; SG.marks.splice(SG.sel, 1); SG.sel = SG.marks.length - 1; sgDraw(); };
+$('sgRedo').onclick = () => sigPad(() => { if(!SG.marks.length) sgAdd(); else sgDraw(); });
+$('sgCancel').onclick = () => openPage(S.cur);
+$('sgOk').onclick = async () => {
+  const p = SG.p; busy('Đang ghép chữ ký...'); await tick();
+  try{
+    const base = p.baseBlob || p.outBlob, marks = SG.marks.length ? SG.marks.map(m => ({...m})) : null;
+    if(!marks){ p.outBlob = base; p.baseBlob = null; }
+    else{ const c = canvas(SG.V.W, SG.V.H); c.getContext('2d').drawImage(SG.base, 0, 0); await drawMarks(c, marks); p.outBlob = await toBlob(c, .92); p.baseBlob = base; }
+    p.marks = marks; if(p.outUrl) URL.revokeObjectURL(p.outUrl); p.outUrl = URL.createObjectURL(p.outBlob);
+  }catch(e){ console.error(e); busy(); toast('Chưa ghép được chữ ký.'); return; }
+  busy(); openPage(S.cur); toast(SG.marks.length ? 'Đã ký lên trang' : 'Đã bỏ chữ ký');
+};
+window.addEventListener('resize', () => { if(!$('sign').hidden && SG.base) sgLayout(); });
+function sigPad(after){
+  let col = ls('sigCol') || '#1a3fa8', drawn = false, box = null;
+  sheet(s => {
+    s.append(el('h3', 'Ký mẫu chữ ký của Anh'), el('p', 'Ký vào khung trắng bằng ngón tay. App nhớ chữ ký này trên máy cho các lần sau.'));
+    const chips = el('div'); chips.className = 'chipz';
+    const setCol = c => { col = c; chipRow(chips, [['#1a3fa8', 'Mực xanh'], ['#111111', 'Mực đen']], col, setCol, true); };
+    setCol(col);
+    const c = el('canvas'); c.className = 'pad'; c.setAttribute('aria-label', 'Khung ký tên');
+    const row = el('div'); row.className = 'row2 mt';
+    const bc = el('button', 'Ký lại'), bs = el('button', 'Lưu chữ ký'); bs.className = 'pri';
+    row.append(bc, bs); s.append(chips, c, row);
+    let x, last = null, mid = null;
+    const prep = () => { const dpr = window.devicePixelRatio || 1; c.width = Math.round(c.clientWidth * dpr); c.height = Math.round(c.clientHeight * dpr); x = c.getContext('2d'); x.lineCap = x.lineJoin = 'round'; x.lineWidth = 3.2 * dpr; drawn = false; box = null; };
+    setTimeout(prep, 0);
+    const pt = e => { const r = c.getBoundingClientRect(), k = c.width / r.width; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; };
+    const grow = p => { box = box ? [Math.min(box[0], p[0]), Math.min(box[1], p[1]), Math.max(box[2], p[0]), Math.max(box[3], p[1])] : [p[0], p[1], p[0], p[1]]; };
+    c.onpointerdown = e => { c.setPointerCapture(e.pointerId); last = pt(e); mid = last; grow(last); x.fillStyle = col; x.beginPath(); x.arc(last[0], last[1], x.lineWidth / 2, 0, 7); x.fill(); drawn = true; };
+    c.onpointermove = e => { if(!last) return; const p = pt(e), m = [(last[0] + p[0]) / 2, (last[1] + p[1]) / 2]; x.strokeStyle = col; x.beginPath(); x.moveTo(mid[0], mid[1]); x.quadraticCurveTo(last[0], last[1], m[0], m[1]); x.stroke(); last = p; mid = m; grow(p); };
+    c.onpointerup = c.onpointercancel = () => { last = null; };
+    bc.onclick = () => prep();
+    bs.onclick = () => {
+      if(!drawn || !box){ toast('Anh ký vào khung trắng trước đã.'); return; }
+      const padn = 12, sx = Math.max(0, box[0] - padn), sy = Math.max(0, box[1] - padn), sw = Math.min(c.width, box[2] + padn) - sx, sh = Math.min(c.height, box[3] + padn) - sy;
+      const k = Math.min(1, 700 / sw), o = canvas(Math.max(1, Math.round(sw * k)), Math.max(1, Math.round(sh * k)));
+      o.getContext('2d').drawImage(c, sx, sy, sw, sh, 0, 0, o.width, o.height);
+      if(!ls('sigImg', o.toDataURL('image/png'))){ toast('Máy không còn chỗ để lưu chữ ký.'); return; }
+      ls('sigCol', col); MK.sig = null; $('sheet').hidden = true; sigImg().then(() => after && after());
+    };
+  });
+}
+
+/* ---------- quét QR, mã vạch ---------- */
+var QR = {stream: null, track: null, timer: 0, det: null, busy: false, torch: false};
+const QR_FMT = {qr_code: 'Mã QR', ean_13: 'Mã vạch EAN-13', ean_8: 'Mã vạch EAN-8', code_128: 'Mã vạch Code 128', code_39: 'Mã vạch Code 39', code_93: 'Mã vạch Code 93', upc_a: 'Mã vạch UPC-A', upc_e: 'Mã vạch UPC-E', itf: 'Mã vạch ITF', codabar: 'Mã vạch Codabar', data_matrix: 'Mã Data Matrix', pdf417: 'Mã PDF417', aztec: 'Mã Aztec'};
+function loadScript(src){ return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('load')); document.head.append(s); }); }
+async function qrDetector(){
+  if(QR.det) return QR.det;
+  if('BarcodeDetector' in window){
+    try{ const f = await BarcodeDetector.getSupportedFormats(); if(f.length){ const bd = new BarcodeDetector({formats: f}); QR.det = async src => (await bd.detect(src)).map(r => ({text: r.rawValue, fmt: r.format})); return QR.det; } }catch(e){}
+  }
+  if(!window.jsQR) await loadScript('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js');
+  const c = canvas(2, 2), x = ctx2(c);
+  QR.det = async src => {
+    const w = src.videoWidth || src.naturalWidth || src.width, h = src.videoHeight || src.naturalHeight || src.height; if(!w || !h) return [];
+    const k = Math.min(1, 1000 / Math.max(w, h)); c.width = Math.round(w * k); c.height = Math.round(h * k); x.drawImage(src, 0, 0, c.width, c.height);
+    const r = window.jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height, {inversionAttempts: 'attemptBoth'});
+    return r ? [{text: r.data, fmt: 'qr_code'}] : [];
+  };
+  QR.onlyQr = true; return QR.det;
+}
+function qrStop(){ clearInterval(QR.timer); QR.timer = 0; if(QR.stream) QR.stream.getTracks().forEach(t => t.stop()); QR.stream = QR.track = null; $('qrVid').srcObject = null; }
+async function qrOpen(){
+  show('qr'); $('qrRes').hidden = true; $('qrMsg').textContent = 'Đang mở camera...';
+  qrDetector().catch(() => {});
+  try{
+    QR.stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}, width: {ideal: 1280}, height: {ideal: 720}}, audio: false});
+  }catch(e){ $('qrMsg').textContent = 'Không mở được camera. Anh cho phép dùng camera, hoặc bấm Quét từ ảnh.'; return; }
+  if($('qr').hidden){ qrStop(); return; }
+  QR.track = QR.stream.getVideoTracks()[0]; const v = $('qrVid'); v.srcObject = QR.stream; try{ await v.play(); }catch(e){}
+  try{ const c = QR.track.getCapabilities?.() || {}; if(c.focusMode && c.focusMode.includes('continuous')) await QR.track.applyConstraints({advanced: [{focusMode: 'continuous'}]}); $('qrTorch').hidden = !c.torch; }catch(e){}
+  $('qrMsg').textContent = 'Đưa mã QR hoặc mã vạch vào trong khung';
+  qrScan();
+}
+function qrScan(){ clearInterval(QR.timer); QR.timer = setInterval(qrTick, 280); }
+async function qrTick(){
+  const v = $('qrVid'); if(QR.busy || !v.videoWidth) return; QR.busy = true;
+  try{ const d = await qrDetector(), r = await d(v); if(r.length && r[0].text) qrFound(r[0]); }catch(e){} finally{ QR.busy = false; }
+}
+function qrHistory(){ try{ return JSON.parse(ls('qrHist') || '[]'); }catch(e){ return []; } }
+function qrFound(r){
+  clearInterval(QR.timer); QR.timer = 0; try{ navigator.vibrate?.(60); }catch(e){}
+  const h = qrHistory().filter(x => x.t !== r.text); h.unshift({t: r.text, f: r.fmt, at: Date.now()}); ls('qrHist', JSON.stringify(h.slice(0, 40)));
+  qrShow(r);
+}
+function qrShow(r){
+  $('qrType').textContent = QR_FMT[r.fmt] || 'Mã đã quét'; $('qrText').textContent = r.text;
+  const a = $('qrActs'); a.textContent = '';
+  const isUrl = /^https?:\/\/\S+$/i.test(r.text.trim());
+  if(isUrl){ const b = el('button', 'Mở trang này'); b.className = 'pri'; b.onclick = () => window.open(r.text.trim(), '_blank', 'noopener'); a.append(b); }
+  const cp = el('button', 'Chép'); cp.onclick = async () => { try{ await navigator.clipboard.writeText(r.text); toast('Đã chép'); }catch(e){ toast('Chưa chép được, Anh nhấn giữ chữ để chép.'); } };
+  const sh = el('button', 'Gửi'); sh.onclick = async () => { try{ await navigator.share({text: r.text}); }catch(e){ if(e?.name !== 'AbortError'){ try{ await navigator.clipboard.writeText(r.text); toast('Đã chép, Anh dán vào Zalo để gửi.'); }catch(_){} } } };
+  const again = el('button', 'Quét tiếp'); again.className = isUrl ? '' : 'pri'; again.onclick = () => { $('qrRes').hidden = true; if(QR.stream) qrScan(); else qrOpen(); };
+  a.append(cp, sh, again); $('qrRes').hidden = false;
+}
+$('qrClose').onclick = () => { qrStop(); show('home'); };
+$('qrTorch').onclick = async () => { if(!QR.track) return; QR.torch = !QR.torch; try{ await QR.track.applyConstraints({advanced: [{torch: QR.torch}]}); }catch(e){ QR.torch = false; } $('qrTorch').setAttribute('aria-pressed', QR.torch); };
+$('qrPick').onclick = () => {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = async () => {
+    const f = inp.files[0]; if(!f) return; busy('Đang tìm mã trong ảnh...'); await tick();
+    try{ const c = await srcCanvas(f), d = await qrDetector(); let r = await d(c);
+      if(!r.length){ const k = 1600 / Math.max(c.width, c.height); if(k < 1){ const s = canvas(Math.round(c.width*k), Math.round(c.height*k)); s.getContext('2d').drawImage(c, 0, 0, s.width, s.height); r = await d(s); } }
+      busy(); if(r.length && r[0].text) qrFound(r[0]); else toast(QR.onlyQr ? 'Không thấy mã QR trong ảnh. Máy này chỉ đọc được mã QR từ ảnh.' : 'Không thấy mã nào trong ảnh.');
+    }catch(e){ busy(); toast('Không đọc được ảnh.'); }
+  };
+  inp.click();
+};
+$('qrHist').onclick = () => {
+  const h = qrHistory();
+  sheet(s => {
+    s.append(el('h3', 'Mã đã quét'));
+    if(!h.length){ s.append(el('p', 'Chưa quét mã nào.')); return; }
+    s.append(el('p', 'Bấm vào một dòng để xem lại.'));
+    for(const it of h){ const b = el('button'); b.className = 'hrow'; const d = new Date(it.at); b.append(el('small', `${QR_FMT[it.f] || 'Mã'} · ${pad(d.getHours())}:${pad(d.getMinutes())} ${pad(d.getDate())}/${pad(d.getMonth()+1)}`), document.createTextNode(it.t.length > 140 ? it.t.slice(0, 140) + '…' : it.t)); b.onclick = () => { $('sheet').hidden = true; clearInterval(QR.timer); qrShow({text: it.t, fmt: it.f}); }; s.append(b); }
+    const clr = el('button', 'Xoá lịch sử'); clr.style.width = '100%'; clr.style.marginBottom = '8px'; clr.onclick = () => { ls('qrHist', '[]'); $('sheet').hidden = true; toast('Đã xoá lịch sử quét'); }; s.append(clr);
+  });
+};
+
+/* ---------- bảng báo công, xuất Excel ---------- */
+const TB_TO = ['GCNL', 'Tạo hình', 'Sơ chế'];
+const TB_TT = [['X', 'Đi làm'], ['CN', 'Nghỉ (CN)'], ['F', 'Vắng (F)']];
+var TB = null, tbT = 0, tbZ = 1;
+function tbNew(date){
+  const last = (() => { try{ return JSON.parse(ls('bcLastSL') || 'null'); }catch(e){ return null; } })();
+  const roster = (() => { try{ return JSON.parse(ls('bcRoster') || '[]'); }catch(e){ return []; } })();
+  return {date, dept: ls('bcDept') || 'SC-GC-TH', sl: [0, 1].map(i => ({line: i ? 'Dây chuyền II' : 'Dây chuyền I', sp: last?.[i]?.sp || '', ma: last?.[i]?.ma || '', ca: ['', '', '']})), rows: roster.map(r => ({to: r.to, ten: r.ten, vt: r.vt || '', tt: 'X', gio: '8', them: '', loai: 'SX', gc: ''}))};
+}
+function tbLoad(date){ try{ const d = JSON.parse(ls('bc:' + date) || 'null'); if(d && d.rows) return d; }catch(e){} return tbNew(date); }
+function tbSave(quiet){
+  if(!TB) return; const ok = ls('bc:' + TB.date, JSON.stringify(TB)); ls('bcDept', TB.dept); ls('bcLastSL', JSON.stringify(TB.sl.map(s => ({sp: s.sp, ma: s.ma}))));
+  const days = tbDays(); if(!days.includes(TB.date)){ days.push(TB.date); ls('bcDays', JSON.stringify(days)); }
+  const d = new Date(); $('tbSaved').textContent = ok ? `Đã lưu trên máy lúc ${pad(d.getHours())}:${pad(d.getMinutes())}` : 'Máy không còn chỗ để lưu bảng.';
+  if(!quiet) toast(ok ? 'Đã lưu bảng' : 'Chưa lưu được bảng.');
+}
+function tbDays(){ try{ return JSON.parse(ls('bcDays') || '[]'); }catch(e){ return []; } }
+const tbAuto = () => { clearTimeout(tbT); tbT = setTimeout(() => tbSave(true), 600); };
+function openTbl(date){
+  TB = tbLoad(date || TB?.date || today()); show('tbl');
+  $('tbDate').value = TB.date; $('tbDept').value = TB.dept; $('tbSaved').textContent = ls('bc:' + TB.date) ? 'Bảng ngày này đã có trên máy' : 'Bảng mới';
+  tbDrawSL(); tbDrawRows();
+}
+const num = v => { const n = parseFloat(String(v).replace(/\s/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); return isFinite(n) ? n : null; };
+function inp(val, attrs){ const i = document.createElement('input'); i.className = 'inp'; i.value = val ?? ''; for(const k in attrs) i.setAttribute(k, attrs[k]); return i; }
+function lab(t, c){ const l = el('label'); l.className = 'fl'; l.append(t, c); return l; }
+function tbDrawSL(){
+  const box = $('tbSL'); box.textContent = '';
+  TB.sl.forEach((s, i) => {
+    const r = el('div'); r.className = 'slrow';
+    const t = el('div'); t.className = 't'; const sum = s.ca.map(num).reduce((a, b) => a + (b || 0), 0);
+    t.append(el('span', s.line), el('em', sum ? `Tổng ${sum.toLocaleString('vi-VN')} m²` : '')); r.append(t);
+    const sp = inp(s.sp, {placeholder: 'Sản phẩm, vd 300 đỏ', 'data-sl': i, 'data-k': 'sp'}), ma = inp(s.ma, {placeholder: 'Mã SP', inputmode: 'numeric', 'data-sl': i, 'data-k': 'ma'});
+    r.append(lab('Sản phẩm', sp), lab('Mã (AK)', ma));
+    const ca = el('div'); ca.className = 'slca';
+    s.ca.forEach((v, j) => ca.append(lab(`Ca ${j+1}`, inp(v, {inputmode: 'decimal', 'data-sl': i, 'data-k': 'ca', 'data-j': j, class: 'inp' + (s.unsure?.[j] ? ' unsure' : '')}))));
+    r.append(ca); box.append(r);
+  });
+}
+function tbDrawRows(){
+  const box = $('tbRows'); box.textContent = '';
+  const idx = TB.rows.map((r, i) => i);
+  const order = [...TB_TO, ...new Set(TB.rows.map(r => r.to).filter(t => !TB_TO.includes(t)))];
+  for(const to of order){
+    const ids = idx.filter(i => TB.rows[i].to === to); if(!ids.length) continue;
+    box.append(Object.assign(el('p', `${to} · ${ids.length} người`), {className: 'tg'}));
+    for(const i of ids){
+      const r = TB.rows[i], u = r.unsure || {}, d = el('div'); d.className = 'prow' + (r.tt !== 'X' ? ' off' : '');
+      const nm = el('div'); nm.className = 'nmi';
+      nm.append(inp(r.ten, {placeholder: 'Họ tên', 'data-i': i, 'data-k': 'ten', 'aria-label': 'Họ tên', class: 'inp' + (u.ten ? ' unsure' : '')}));
+      const tt = document.createElement('select'); tt.dataset.i = i; tt.dataset.k = 'tt'; tt.setAttribute('aria-label', 'Trạng thái'); if(u.tt) tt.className = 'unsure';
+      for(const [v, t] of TB_TT) tt.append(new Option(t, v)); tt.value = r.tt; nm.append(tt);
+      const x = el('button', '✕'); x.className = 'x'; x.setAttribute('aria-label', 'Bỏ dòng này'); x.onclick = () => { TB.rows.splice(i, 1); tbAuto(); tbDrawRows(); }; nm.append(x);
+      d.append(nm);
+      const to2 = document.createElement('select'); to2.dataset.i = i; to2.dataset.k = 'to'; for(const t of new Set([...TB_TO, r.to])) to2.append(new Option(t, t)); to2.value = r.to;
+      d.append(lab('Tổ', to2), lab('Vị trí', inp(r.vt, {list: 'vtList', 'data-i': i, 'data-k': 'vt', class: 'inp' + (u.vt ? ' unsure' : '')})), lab('Giờ làm', inp(r.gio, {inputmode: 'decimal', 'data-i': i, 'data-k': 'gio', class: 'inp' + (u.gio ? ' unsure' : '')})));
+      d.append(lab('Giờ thêm', inp(r.them, {inputmode: 'decimal', 'data-i': i, 'data-k': 'them', class: 'inp' + (u.them ? ' unsure' : '')})));
+      if(r.to !== 'Sơ chế'){ const lo = document.createElement('select'); lo.dataset.i = i; lo.dataset.k = 'loai'; lo.append(new Option('Sản xuất (AF)', 'SX'), new Option('Hỗ trợ (L)', 'HT')); lo.value = r.loai || 'SX'; d.append(lab('Loại thêm', lo)); }
+      const gc = lab('Ghi chú', inp(r.gc, {'data-i': i, 'data-k': 'gc', class: 'inp' + (u.gc ? ' unsure' : '')})); if(r.to !== 'Sơ chế') gc.className = 'fl'; else gc.className = 'fl gc'; d.append(gc);
+      box.append(d);
+    }
+  }
+  const n = TB.rows.length, k = TB.rows.filter(r => r.tt === 'X').length;
+  $('tbCnt').textContent = n ? `${k} đi làm / ${n} người` : '';
+  const un = TB.rows.reduce((a, r) => a + Object.values(r.unsure || {}).filter(Boolean).length, 0) + TB.sl.reduce((a, s) => a + (s.unsure || []).filter(Boolean).length, 0);
+  $('tbWarn').hidden = !un; $('tbWarn').textContent = un ? `Còn ${un} ô tô vàng là chỗ đọc chưa chắc. Anh so với ảnh sổ, sửa nếu sai; sửa xong ô hết vàng.` : '';
+  if(!n){ const p = el('p', 'Chưa có ai. Bấm Danh sách tên để nhập tên công nhân một lần, các ngày sau app tự điền sẵn.'); p.className = 'hint3'; box.append(p); }
+}
+function tbEdit(e){
+  const t = e.target, k = t.dataset.k; if(!k) return;
+  if(t.dataset.sl !== undefined){ const s = TB.sl[+t.dataset.sl]; if(k === 'ca'){ s.ca[+t.dataset.j] = t.value; if(s.unsure) s.unsure[+t.dataset.j] = false; } else s[k] = t.value; t.classList.remove('unsure'); if(e.type === 'change') tbDrawSL(); }
+  else if(t.dataset.i !== undefined){ const r = TB.rows[+t.dataset.i]; r[k] = t.value; if(r.unsure) r.unsure[k] = false; t.classList.remove('unsure'); if(e.type === 'change' && (k === 'to' || k === 'tt')) tbDrawRows(); else if(e.type === 'change') tbWarnOnly(); }
+  tbAuto();
+}
+function tbWarnOnly(){ const un = TB.rows.reduce((a, r) => a + Object.values(r.unsure || {}).filter(Boolean).length, 0) + TB.sl.reduce((a, s) => a + (s.unsure || []).filter(Boolean).length, 0); $('tbWarn').hidden = !un; $('tbWarn').textContent = un ? `Còn ${un} ô tô vàng là chỗ đọc chưa chắc. Anh so với ảnh sổ, sửa nếu sai; sửa xong ô hết vàng.` : ''; }
+for(const id of ['tbSL', 'tbRows']){ $(id).addEventListener('input', tbEdit); $(id).addEventListener('change', tbEdit); }
+$('tbDate').onchange = () => { tbSave(true); openTbl($('tbDate').value || today()); };
+$('tbDept').oninput = () => { TB.dept = $('tbDept').value; tbAuto(); };
+$('tbAdd').onclick = () => { const lastTo = TB.rows.length ? TB.rows[TB.rows.length - 1].to : 'Tạo hình'; TB.rows.push({to: lastTo, ten: '', vt: '', tt: 'X', gio: '8', them: '', loai: 'SX', gc: ''}); tbDrawRows(); const ins = $('tbRows').querySelectorAll(`[data-i="${TB.rows.length - 1}"][data-k="ten"]`); ins[0]?.focus(); };
+$('tbSave').onclick = () => tbSave();
+$('tbBack').onclick = () => { tbSave(true); show('home'); };
+$('tbList').onclick = () => {
+  const days = tbDays().sort().reverse();
+  sheet(s => {
+    s.append(el('h3', 'Các bảng đã lưu'));
+    const nb = el('button', 'Bảng hôm nay'); nb.className = 'pri'; nb.style.width = '100%'; nb.onclick = () => { $('sheet').hidden = true; tbSave(true); openTbl(today()); }; s.append(nb);
+    if(!days.length) s.append(el('p', 'Chưa có bảng nào.'));
+    for(const d of days){ const b = el('button', `Ngày ${dmy(d, '/')}`); b.className = 'hrow'; b.onclick = () => { $('sheet').hidden = true; tbSave(true); openTbl(d); }; s.append(b); }
+  });
+};
+$('tbRoster').onclick = () => {
+  const roster = (() => { try{ return JSON.parse(ls('bcRoster') || '[]'); }catch(e){ return []; } })();
+  sheet(s => {
+    s.append(el('h3', 'Danh sách tên'), el('p', 'Mỗi dòng một người: Tổ, Họ tên, Vị trí. Tổ là GCNL, Tạo hình hoặc Sơ chế. Danh sách chỉ lưu trên máy này.'));
+    const ta = el('textarea'); ta.rows = 9; ta.placeholder = 'Tạo hình, Nguyễn Văn A, MC\nSơ chế, Trần Thị B, VS';
+    ta.value = (roster.length ? roster : TB.rows.filter(r => r.ten)).map(r => `${r.to}, ${r.ten}, ${r.vt || ''}`.replace(/, $/, '')).join('\n');
+    const b1 = el('button', 'Lưu và điền vào bảng'); b1.className = 'pri wide2';
+    b1.onclick = () => {
+      const list = []; for(const line of ta.value.split('\n')){ const p = line.split(/[,|\t;]/).map(x => x.trim()).filter(Boolean); if(!p.length) continue;
+        let to = 'Tạo hình'; const f = TB_TO.find(t => ascii(t).toLowerCase() === ascii(p[0]).toLowerCase()); if(f){ to = f; p.shift(); }
+        if(p.length) list.push({to, ten: p[0], vt: p[1] || ''}); }
+      ls('bcRoster', JSON.stringify(list));
+      const have = new Set(TB.rows.map(r => ascii(r.ten).toLowerCase()));
+      let add = 0; for(const r of list) if(!have.has(ascii(r.ten).toLowerCase())){ TB.rows.push({to: r.to, ten: r.ten, vt: r.vt, tt: 'X', gio: '8', them: '', loai: 'SX', gc: ''}); add++; }
+      $('sheet').hidden = true; tbDrawRows(); tbAuto(); toast(`Đã lưu ${list.length} tên${add ? `, thêm ${add} người vào bảng` : ''}`);
+    };
+    s.append(ta, b1);
+  });
+};
+$('tbImgPick').onclick = () => {
+  const fromFile = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = () => i.files[0] && tbSetImg(i.files[0]); i.click(); };
+  if(!S.pages.length){ fromFile(); return; }
+  sheet(s => {
+    s.append(el('h3', 'Chọn trang sổ'), el('p', 'Bấm vào trang vừa quét, hoặc chọn ảnh khác trong máy.'));
+    const g = el('div'); g.className = 'grid';
+    S.pages.forEach((p, i) => { const b = el('button'); b.className = 'tile'; const ph = el('div'); ph.className = 'ph'; const im = el('img'); im.src = p.outUrl; im.alt = `Trang ${i+1}`; ph.append(im); b.append(ph, Object.assign(el('div'), {className: 'cap', textContent: `Trang ${i+1}`})); b.onclick = () => { $('sheet').hidden = true; tbSetImg(p.outBlob); }; g.append(b); });
+    const o = el('button', 'Ảnh khác trong máy'); o.className = 'wide2'; o.onclick = () => { $('sheet').hidden = true; fromFile(); };
+    s.append(g, o);
+  });
+};
+let tbBlob = null;
+function tbSetImg(blob){
+  tbBlob = blob; const im = $('tbImg'); if(im.src) URL.revokeObjectURL(im.src); im.src = URL.createObjectURL(blob);
+  tbZ = 1; im.style.width = '100%'; $('tbImgBox').hidden = $('tbZoom').hidden = false; $('tbRead').hidden = false;
+  $('tbImgHint').textContent = 'Phóng to, kéo ảnh để xem từng dòng.';
+}
+$('tbZoom').onclick = e => { const z = +(e.target.closest('button')?.dataset.z || 0); if(!z) return; tbZ = Math.min(4, Math.max(1, tbZ + z * .75)); $('tbImg').style.width = (tbZ * 100) + '%'; };
+$('tbRead').onclick = () => readHandwriting();
+
+// đọc chữ viết tay: chờ Anh chọn dịch vụ đọc; app chỉ gửi ảnh khi Anh đã dán khoá của mình
+async function readHandwriting(){
+  if(!tbBlob){ toast('Anh chọn ảnh trang sổ trước đã.'); return; }
+  const fn = window.__hwReader;
+  if(!fn){ sheet(s => { s.append(el('h3', 'Đọc chữ viết tay'), el('p', 'Phần đọc chữ viết tay đang được làm. Trong lúc chờ, Anh nhìn ảnh sổ phía trên và gõ số vào bảng.')); }); return; }
+  busy('Đang đọc trang sổ...'); await tick();
+  let res; try{ res = await fn(tbBlob, TB); }catch(e){ busy(); toast(e?.message || 'Chưa đọc được trang sổ.'); return; }
+  busy(); tbMerge(res);
+}
+function tbMerge(res){
+  // res: {rows: [{to, ten, vt, tt, gio, them, gc, unsure: {k: true}}], sl: [{ca: [...], unsure: [..]}]}
+  const key = s => ascii(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  let upd = 0, add = 0;
+  for(const r of res.rows || []){
+    const i = TB.rows.findIndex(x => key(x.ten) && key(x.ten) === key(r.ten));
+    const row = i >= 0 ? TB.rows[i] : {to: r.to || 'Tạo hình', ten: r.ten || '', vt: '', tt: 'X', gio: '8', them: '', loai: 'SX', gc: ''};
+    for(const k of ['to', 'vt', 'tt', 'gio', 'them', 'gc']) if(r[k] !== undefined && r[k] !== null && r[k] !== '') row[k] = String(r[k]);
+    row.unsure = {...(r.unsure || {})}; if(i < 0){ row.unsure.ten = row.unsure.ten || true; TB.rows.push(row); add++; } else upd++;
+  }
+  (res.sl || []).forEach((s, i) => { if(!TB.sl[i]) return; s.ca?.forEach((v, j) => { if(v !== '' && v != null) TB.sl[i].ca[j] = String(v); }); TB.sl[i].unsure = s.unsure || []; if(s.sp) TB.sl[i].sp = s.sp; });
+  tbDrawSL(); tbDrawRows(); tbAuto();
+  toast(`Đã đọc: ${upd} người có trong danh sách, ${add} người mới. Anh soát các ô vàng.`);
+}
+
+// file Excel (.xlsx) viết thẳng trên máy, không cần thư viện
+const CRC = (() => { const t = new Uint32Array(256); for(let n = 0; n < 256; n++){ let c = n; for(let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b){ let c = 0xFFFFFFFF; for(let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+function zipStore(files){
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  const now = new Date(), dt = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate(), tm = (now.getHours() << 11) | (now.getMinutes() << 5);
+  for(const f of files){
+    const nm = enc.encode(f.name), d = typeof f.data === 'string' ? enc.encode(f.data) : f.data, crc = crc32(d);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint16(10, tm, true); h.setUint16(12, dt, true);
+    h.setUint32(14, crc, true); h.setUint32(18, d.length, true); h.setUint32(22, d.length, true); h.setUint16(26, nm.length, true); h.setUint16(28, 0, true);
+    parts.push(new Uint8Array(h.buffer), nm, d);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true); c.setUint16(12, tm, true); c.setUint16(14, dt, true);
+    c.setUint32(16, crc, true); c.setUint32(20, d.length, true); c.setUint32(24, d.length, true); c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+    cen.push(new Uint8Array(c.buffer), nm); off += 30 + nm.length + d.length;
+  }
+  const cs = cen.reduce((a, b) => a + b.length, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cs, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, new Uint8Array(e.buffer)], {type: XLSX_MIME});
+}
+const xesc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+const colName = n => { let s = ''; n++; while(n){ const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = (n - 1 - m) / 26 | 0; } return s; };
+function makeXlsx(sheetName, rows, widths, merges){
+  // rows: mảng các dòng; mỗi ô là chuỗi, số, null, hoặc {v, s, f}
+  let sd = '';
+  rows.forEach((row, ri) => {
+    let cs = '';
+    row.forEach((cell, ci) => {
+      if(cell == null || cell === '') return;
+      const o = typeof cell === 'object' ? cell : {v: cell}, ref = colName(ci) + (ri + 1), st = o.s ? ` s="${o.s}"` : '';
+      if(o.f) cs += `<c r="${ref}"${st}><f>${xesc(o.f)}</f>${o.v != null ? `<v>${o.v}</v>` : ''}</c>`;
+      else if(typeof o.v === 'number' && isFinite(o.v)) cs += `<c r="${ref}"${st}><v>${o.v}</v></c>`;
+      else if(o.v != null && o.v !== '') cs += `<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xesc(o.v)}</t></is></c>`;
+      else if(o.s) cs += `<c r="${ref}"${st}/>`;
+    });
+    sd += `<row r="${ri + 1}">${cs}</row>`;
+  });
+  const cols = widths.map((w, i) => `<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('');
+  const mg = merges && merges.length ? `<mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : '';
+  const ws = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${sd}</sheetData>${mg}<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape"/></worksheet>`;
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3"><font><sz val="11"/><name val="Times New Roman"/></font><font><b/><sz val="11"/><name val="Times New Roman"/></font><font><b/><sz val="14"/><name val="Times New Roman"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF4DDD6"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFFF00"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="3" fontId="1" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  return zipStore([
+    {name: '[Content_Types].xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`},
+    {name: '_rels/.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+    {name: 'xl/workbook.xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${xesc(sheetName)}" sheetId="1" r:id="rId1"/></sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`},
+    {name: 'xl/_rels/workbook.xml.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+    {name: 'xl/worksheets/sheet1.xml', data: ws},
+    {name: 'xl/styles.xml', data: styles}
+  ]);
+}
+function tbXlsx(T){
+  const B = 3, H = 2, Y = 5, ttName = v => (TB_TT.find(t => t[0] === v) || ['', v])[1];
+  const rows = [[{v: `BẢNG BÁO CÔNG ${T.dept}`.toUpperCase(), s: 4}], [{v: `Ngày công: ${dmy(T.date, '/')}`, s: 1}], []];
+  rows.push(['STT', 'Tổ', 'Họ và tên', 'Vị trí (cột C)', 'Trạng thái', 'Giờ làm việc', 'Ca 12h', 'Giờ làm thêm', 'Loại làm thêm', 'Ô nhập giờ thêm (file lương)', 'Ghi chú'].map(v => ({v, s: H})));
+  const ordered = [...TB_TO.flatMap(to => T.rows.filter(r => r.to === to)), ...T.rows.filter(r => !TB_TO.includes(r.to))].filter(r => r.ten || r.vt || r.them);
+  ordered.forEach((r, i) => {
+    const g = num(r.gio), th = num(r.them), c12 = g === 12, u = r.unsure || {}, st = k => u[k] ? Y : B;
+    let cell = ''; if(r.tt === 'X'){ if(c12) cell = 'AF = 4 (ca 12h)'; else if(th) cell = r.to === 'Sơ chế' ? 'I' : (r.loai === 'HT' ? 'L' : 'AF'); } else cell = 'W = ' + r.tt;
+    rows.push([{v: i + 1, s: B}, {v: r.to, s: B}, {v: r.ten, s: st('ten')}, {v: r.vt, s: st('vt')}, {v: ttName(r.tt), s: st('tt')}, {v: g ?? r.gio, s: st('gio')}, {v: c12 ? 'Có' : '', s: B}, {v: th ?? r.them, s: st('them')}, {v: th ? (r.to === 'Sơ chế' ? 'Sơ chế' : r.loai === 'HT' ? 'Hỗ trợ, không VH' : 'Sản xuất') : '', s: B}, {v: cell, s: B}, {v: r.gc, s: st('gc')}]);
+  });
+  const k = ordered.filter(r => r.tt === 'X').length, cn = ordered.filter(r => r.tt === 'CN').length, f = ordered.filter(r => r.tt === 'F').length;
+  rows.push([], [{v: `Tổng ${ordered.length} người: đi làm ${k}, nghỉ CN ${cn}, vắng F ${f}`, s: 1}], []);
+  rows.push([{v: 'SẢN LƯỢNG GIAO BÁN (nhập AK, AM sheet ngày)', s: 1}]);
+  const r0 = rows.length + 2;
+  rows.push(['Dây chuyền', 'Sản phẩm', 'Mã SP (AK)', 'Ca 1 (m²)', 'Ca 2 (m²)', 'Ca 3 (m²)', 'Tổng (m²)', 'Dán vào AM'].map(v => ({v, s: H})));
+  T.sl.forEach((s, i) => {
+    const ca = s.ca.map(num), r = r0 + i, sum = ca.reduce((a, b) => a + (b || 0), 0), u = s.unsure || [];
+    rows.push([{v: s.line, s: B}, {v: s.sp, s: B}, {v: num(s.ma) ?? s.ma, s: B}, ...ca.map((v, j) => ({v: v ?? '', s: u[j] ? Y : B})), {f: `SUM(D${r}:F${r})`, v: sum, s: 6}, {v: ca.some(v => v != null) ? '=' + ca.filter(v => v != null).join('+') : '', s: B}]);
+  });
+  if([...T.rows.map(r => Object.values(r.unsure || {}).some(Boolean)), ...T.sl.map(s => (s.unsure || []).some(Boolean))].some(Boolean)) rows.push([], [{v: 'Ô tô vàng: chỗ đọc chưa chắc, cần soát lại với sổ.', s: 1}]);
+  return makeXlsx('Bao cong', rows, [6, 11, 26, 12, 12, 11, 8, 11, 16, 22, 26], ['A1:K1', 'A2:K2']);
+}
+$('tbXls').onclick = async () => {
+  tbSave(true);
+  const blob = tbXlsx(TB), name = `BaoCong_${slug(TB.dept)}_${dmy(TB.date)}.xlsx`, file = new File([blob], name, {type: XLSX_MIME});
+  try{ if(navigator.canShare && navigator.canShare({files: [file]})){ await navigator.share({files: [file]}); return; } }catch(e){ if(e?.name === 'AbortError') return; }
+  const n = await saveFiles([{name, blob}]);
+  toast(n > 0 ? `Đã lưu ${name} vào Tải xuống. Anh gửi qua Zalo từ mục File.` : 'Chưa lưu được file Excel ở đây.');
+};
+
+/* ---------- nút ở màn đầu, màn trang ---------- */
+$('bKeep').onclick = () => saveDoc();
+$('bLib').onclick = () => openLib();
+$('bTbl').onclick = () => openTbl();
+$('bQr').onclick = () => qrOpen();
+$('lbBack').onclick = () => show('home');
+$('lbQ').oninput = () => drawLib();
+$('bSign').onclick = () => openSign();
+metaUI();
 
 drawHome();
 if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
