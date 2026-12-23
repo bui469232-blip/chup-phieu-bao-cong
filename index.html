@@ -1749,7 +1749,7 @@ const ID = {seg: null, src: null, cat: null, alpha: null, face: null, skin: '#d9
 const ID_SIZES = {'3x4': [3, 4], '4x6': [4, 6]};
 const ID_BGS = [['#ffffff', 'Trắng'], ['#3f87d9', 'Xanh dương'], ['#9fc9ef', 'Xanh nhạt'], ['#d9dde2', 'Xám']];
 const ID_OUTFITS = [['none', 'Giữ áo của mình'], ['m-suit', 'Nam: vest, cà vạt'], ['m-shirt', 'Nam: sơ mi trắng'], ['f-suit', 'Nữ: vest'], ['f-shirt', 'Nữ: sơ mi trắng']];
-const APP_VER = '23/12/2026 · 11:30';
+const APP_VER = '23/12/2026 · 11:45';
 $('appVer').textContent = 'Đất Việt Scan · Bản ' + APP_VER;
 const SEG_VER = '0.10.14', SEG_MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite';
 function idMsg(t){ $('idMsg').textContent = t || ''; $('idMsg').hidden = !t; }
@@ -2146,7 +2146,7 @@ function ls(k, v){ try{ if(v === undefined) return localStorage.getItem(k); loca
 const KINDS = [['sobc','Sổ báo công','SoBaoCong'],['sosl','Sổ sản lượng','SoSanLuong'],['phieu','Phiếu báo công','PhieuBaoCong'],['khac','Tài liệu khác','TaiLieu']];
 const TEAMS = ['SC-GC-TH','GCNL','Tạo hình','Sơ chế','Sa mốt','BXPV','Khác'];
 const ascii = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
-const slug = s => ascii(s).replace(/[^A-Za-z0-9-]+/g, '');
+const slug = s => ascii(s).split(/[^A-Za-z0-9-]+/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join('');
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
 const dmy = (iso, sep) => (iso || '').split('-').reverse().join(sep || '-');
 const kindName = k => (KINDS.find(x => x[0] === k) || KINDS[3])[1];
@@ -2211,7 +2211,7 @@ async function openLib(){
 function drawLib(){
   chipRow($('lbKinds'), [['all', 'Tất cả'], ...KINDS.map(k => [k[0], k[1]])], LB.kind, k => { LB.kind = k; drawLib(); });
   const q = ascii($('lbQ').value.trim().toLowerCase()).replace(/\//g, '-');
-  const list = LB.docs.filter(d => (LB.kind === 'all' || d.kind === LB.kind) && (!q || ascii(`${d.name} ${d.team} ${dmy(d.date)} ${kindName(d.kind)}`).toLowerCase().includes(q)))
+  const list = LB.docs.filter(d => (LB.kind === 'all' || d.kind === LB.kind) && (!q || q.split(/\s+/).every(w => ascii(`${d.name} ${d.team} ${dmy(d.date)} ${kindName(d.kind)}`).toLowerCase().includes(w))))
     .sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created);
   const box = $('lbList'); box.textContent = '';
   if(!list.length){ box.append(el('p', LB.docs.length ? 'Không thấy tài liệu nào khớp.' : 'Kho chưa có gì. Quét xong, Anh bấm Lưu kho ở màn đầu.')); box.lastChild.className = 'empty'; return; }
@@ -2483,7 +2483,7 @@ function tbDrawSL(){
   TB.sl.forEach((s, i) => {
     const r = el('div'); r.className = 'slrow';
     const t = el('div'); t.className = 't'; const sum = s.ca.map(num).reduce((a, b) => a + (b || 0), 0);
-    t.append(el('span', s.line), el('em', sum ? `Tổng ${sum.toLocaleString('vi-VN')} m²` : '')); r.append(t);
+    const em = el('em', sum ? `Tổng ${sum.toLocaleString('vi-VN')} m²` : ''); em.id = 'tbSum' + i; t.append(el('span', s.line), em); r.append(t);
     const sp = inp(s.sp, {placeholder: 'Sản phẩm, vd 300 đỏ', 'data-sl': i, 'data-k': 'sp'}), ma = inp(s.ma, {placeholder: 'Mã SP', inputmode: 'numeric', 'data-sl': i, 'data-k': 'ma'});
     r.append(lab('Sản phẩm', sp), lab('Mã (AK)', ma));
     const ca = el('div'); ca.className = 'slca';
@@ -2522,7 +2522,7 @@ function tbDrawRows(){
 }
 function tbEdit(e){
   const t = e.target, k = t.dataset.k; if(!k) return;
-  if(t.dataset.sl !== undefined){ const s = TB.sl[+t.dataset.sl]; if(k === 'ca'){ s.ca[+t.dataset.j] = t.value; if(s.unsure) s.unsure[+t.dataset.j] = false; } else s[k] = t.value; t.classList.remove('unsure'); if(e.type === 'change') tbDrawSL(); }
+  if(t.dataset.sl !== undefined){ const s = TB.sl[+t.dataset.sl]; if(k === 'ca'){ s.ca[+t.dataset.j] = t.value; if(s.unsure) s.unsure[+t.dataset.j] = false; } else s[k] = t.value; t.classList.remove('unsure'); const sum = s.ca.map(num).reduce((a, b) => a + (b || 0), 0), em = $('tbSum' + t.dataset.sl); if(em) em.textContent = sum ? `Tổng ${sum.toLocaleString('vi-VN')} m²` : ''; tbWarnOnly(); }
   else if(t.dataset.i !== undefined){ const r = TB.rows[+t.dataset.i]; r[k] = t.value; if(r.unsure) r.unsure[k] = false; t.classList.remove('unsure'); if(e.type === 'change' && (k === 'to' || k === 'tt')) tbDrawRows(); else if(e.type === 'change') tbWarnOnly(); }
   tbAuto();
 }
