@@ -62,7 +62,8 @@ main{max-width:720px;margin:0 auto;padding:0 16px 24px}
 .sec{display:flex;align-items:center;justify-content:space-between;margin:-44px 0 12px;background:var(--card);border-radius:20px;box-shadow:var(--sh);padding:12px 12px 12px 16px}
 .sec b{font-size:17px;display:block}.sec span{font-size:13px;color:var(--mute)}
 .sec button{min-height:40px;font-size:14px;padding:6px 12px}
-.secb{display:flex;gap:6px}
+.secb{display:flex;gap:6px;flex:none}
+.secb button{white-space:nowrap}
 .tile{position:relative}
 .tile.pick .ph{opacity:.75}
 .tile.on{outline:3px solid var(--brand2);outline-offset:-3px}
@@ -782,10 +783,12 @@ function drawHome(){
   $('hero').classList.toggle('lift', n === 0); $('list').hidden = n === 0; $('bar').hidden = n === 0;
   for(const p of [...S.sel]) if(!S.pages.includes(p)) S.sel.delete(p);
   if(!n) S.selMode = false;
-  const k = S.sel.size, tg = target().length;
+  const k = S.sel.size, tg = S.selMode ? k : n;
   $('cnt').textContent = S.selMode ? `Đã chọn ${k}/${n} trang · bấm để chọn, bỏ chọn` : `${n} trang · bấm vào trang để sửa`;
   $('bSel').textContent = S.selMode ? (k === n ? 'Bỏ chọn' : 'Chọn tất cả') : 'Chọn';
-  $('bShareT').textContent = tg > 1 ? `Gửi ${tg} ảnh` : 'Gửi Zalo, FB';
+  $('bShareT').textContent = tg > 1 || S.selMode ? `Gửi ${tg} ảnh` : 'Gửi Zalo, FB';
+  if($('bClear').dataset.sure !== '1') $('bClear').textContent = S.selMode ? 'Xong' : 'Làm mới';
+  $('bShare').disabled = $('bJpg').disabled = $('bPdf').disabled = S.selMode && !k;
   const g = $('grid'); g.textContent = '';
   const mname = k => (MODES.find(m => m[0] === k) || ['', ''])[1];
   S.pages.forEach((p, i) => {
@@ -992,6 +995,7 @@ $('bPdf').onclick = async () => {
 };
 $('bClear').onclick = () => {
   const b = $('bClear');
+  if(S.selMode){ S.selMode = false; drawHome(); return; }
   if(b.dataset.sure !== '1'){ b.dataset.sure = '1'; b.textContent = 'Bấm lần nữa để xoá hết'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Làm mới'; }, 3000); return; }
   b.dataset.sure = ''; b.textContent = 'Làm mới';
   S.pages.forEach(p => URL.revokeObjectURL(p.outUrl)); S.pages = []; warpCache = {id: null}; drawHome();
@@ -1564,7 +1568,7 @@ const ID = {seg: null, src: null, cat: null, alpha: null, face: null, skin: '#d9
 const ID_SIZES = {'3x4': [3, 4], '4x6': [4, 6]};
 const ID_BGS = [['#ffffff', 'Trắng'], ['#3f87d9', 'Xanh dương'], ['#9fc9ef', 'Xanh nhạt'], ['#d9dde2', 'Xám']];
 const ID_OUTFITS = [['none', 'Giữ áo của mình'], ['m-suit', 'Nam: vest, cà vạt'], ['m-shirt', 'Nam: sơ mi trắng'], ['f-suit', 'Nữ: vest'], ['f-shirt', 'Nữ: sơ mi trắng']];
-const APP_VER = '23/12/2026 · 09:10';
+const APP_VER = '23/12/2026 · 09:20';
 $('appVer').textContent = 'Đất Việt Scan · Bản ' + APP_VER;
 const SEG_VER = '0.10.14', SEG_MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite';
 function idMsg(t){ $('idMsg').textContent = t || ''; $('idMsg').hidden = !t; }
