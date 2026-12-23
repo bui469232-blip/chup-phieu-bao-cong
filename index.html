@@ -1749,7 +1749,7 @@ const ID = {seg: null, src: null, cat: null, alpha: null, face: null, skin: '#d9
 const ID_SIZES = {'3x4': [3, 4], '4x6': [4, 6]};
 const ID_BGS = [['#ffffff', 'Trắng'], ['#3f87d9', 'Xanh dương'], ['#9fc9ef', 'Xanh nhạt'], ['#d9dde2', 'Xám']];
 const ID_OUTFITS = [['none', 'Giữ áo của mình'], ['m-suit', 'Nam: vest, cà vạt'], ['m-shirt', 'Nam: sơ mi trắng'], ['f-suit', 'Nữ: vest'], ['f-shirt', 'Nữ: sơ mi trắng']];
-const APP_VER = '23/12/2026 · 11:45';
+const APP_VER = '23/12/2026 · 11:50';
 $('appVer').textContent = 'Đất Việt Scan · Bản ' + APP_VER;
 const SEG_VER = '0.10.14', SEG_MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite';
 function idMsg(t){ $('idMsg').textContent = t || ''; $('idMsg').hidden = !t; }
@@ -2509,7 +2509,7 @@ function tbDrawRows(){
       const to2 = document.createElement('select'); to2.dataset.i = i; to2.dataset.k = 'to'; for(const t of new Set([...TB_TO, r.to])) to2.append(new Option(t, t)); to2.value = r.to;
       d.append(lab('Tổ', to2), lab('Vị trí', inp(r.vt, {list: 'vtList', 'data-i': i, 'data-k': 'vt', class: 'inp' + (u.vt ? ' unsure' : '')})), lab('Giờ làm', inp(r.gio, {inputmode: 'decimal', 'data-i': i, 'data-k': 'gio', class: 'inp' + (u.gio ? ' unsure' : '')})));
       d.append(lab('Giờ thêm', inp(r.them, {inputmode: 'decimal', 'data-i': i, 'data-k': 'them', class: 'inp' + (u.them ? ' unsure' : '')})));
-      if(r.to !== 'Sơ chế'){ const lo = document.createElement('select'); lo.dataset.i = i; lo.dataset.k = 'loai'; lo.append(new Option('Sản xuất (AF)', 'SX'), new Option('Hỗ trợ (L)', 'HT')); lo.value = r.loai || 'SX'; d.append(lab('Loại thêm', lo)); }
+      if(r.to !== 'Sơ chế'){ const lo = document.createElement('select'); lo.dataset.i = i; lo.dataset.k = 'loai'; lo.append(new Option('SX (AF)', 'SX'), new Option('Hỗ trợ (L)', 'HT')); lo.value = r.loai || 'SX'; d.append(lab('Loại thêm', lo)); }
       const gc = lab('Ghi chú', inp(r.gc, {'data-i': i, 'data-k': 'gc', class: 'inp' + (u.gc ? ' unsure' : '')})); if(r.to !== 'Sơ chế') gc.className = 'fl'; else gc.className = 'fl gc'; d.append(gc);
       box.append(d);
     }
