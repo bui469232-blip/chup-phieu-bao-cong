@@ -1839,7 +1839,7 @@ const ID = {seg: null, src: null, cat: null, alpha: null, face: null, skin: '#d9
 const ID_SIZES = {'3x4': [3, 4], '4x6': [4, 6]};
 const ID_BGS = [['#ffffff', 'Trắng'], ['#3f87d9', 'Xanh dương'], ['#9fc9ef', 'Xanh nhạt'], ['#d9dde2', 'Xám']];
 const ID_OUTFITS = [['none', 'Giữ áo của mình'], ['m-suit', 'Nam: vest, cà vạt'], ['m-shirt', 'Nam: sơ mi trắng'], ['f-suit', 'Nữ: vest'], ['f-shirt', 'Nữ: sơ mi trắng']];
-const APP_VER = '24/12/2026 · 10:00';
+const APP_VER = '24/12/2026 · 11:00';
 $('appVer').textContent = 'Đất Việt Scan · Bản ' + APP_VER;
 const SEG_VER = '0.10.14', SEG_MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite';
 function idMsg(t){ $('idMsg').textContent = t || ''; $('idMsg').hidden = !t; }
@@ -1913,7 +1913,7 @@ async function idLoad(file){
   try{
     busy('Đang mở ảnh...'); await tick();
     const im = await createImageBitmap(file, {imageOrientation: 'from-image'}).catch(() => decode(file));
-    const w0 = im.width || im.naturalWidth, h0 = im.height || im.naturalHeight, k = Math.min(1, 1400 / Math.max(w0, h0));
+    const w0 = im.width || im.naturalWidth, h0 = im.height || im.naturalHeight, k = Math.min(1, 3200 / Math.max(w0, h0)); // giữ độ phân giải cao: mặt cần đủ điểm ảnh để ra ảnh thẻ 400 dpi không bị phóng to
     const c = canvas(Math.round(w0 * k), Math.round(h0 * k)); ctx2(c).drawImage(im, 0, 0, c.width, c.height);
     busy(); await idSegment(c);
   }catch(e){ busy(); console.error(e); idMsg('Chưa xử lý được ảnh. Anh kiểm tra mạng rồi thử lại. (Mã lỗi: ' + String(e && e.message || e).slice(0, 120) + ')'); }
@@ -1976,12 +1976,82 @@ async function idSegment(c){
       const a = 1 - v; alpha[y*W + x] = a <= .12 ? 0 : a >= .88 ? 255 : (a - .12) / .76 * 255;
     }
   }
+  idRefineEdges(c, alpha);
   idSetData(c, cat, alpha);
+}
+// mép người: mặt nạ chỉ tính ở ảnh 512 điểm rồi phóng to, nên mép mềm và còn dính màu nền cũ (viền xanh quanh tóc, tai).
+// Ước lượng màu nền và màu người quanh từng vùng nhỏ, tính lại độ trong suốt theo màu, rồi trừ màu nền cũ khỏi điểm ở mép.
+function idRefineCore(d, alpha, W, H){
+  const G = Math.max(8, Math.round(Math.max(W, H) / 96)), gw = Math.ceil(W / G), gh = Math.ceil(H / G), M = gw*gh;
+  const bs = new Float32Array(M*4), fs = new Float32Array(M*4), band = new Uint8Array(M);
+  for(let y = 0; y < H; y++){ const gy = (y / G | 0) * gw; for(let x = 0; x < W; x++){
+    const p = y*W + x, a = alpha[p], g = gy + (x / G | 0), j = p*4;
+    if(a === 0){ const q = g*4; bs[q] += d[j]; bs[q+1] += d[j+1]; bs[q+2] += d[j+2]; bs[q+3]++; }
+    else if(a !== 255) band[g] = 1;
+  } }
+  const fill = s => { // ô không có mẫu lấy trung bình các ô bên cạnh, lặp tới khi đủ
+    const has = new Uint8Array(M); let left = 0;
+    for(let g = 0; g < M; g++){ const n = s[g*4+3]; if(n > 0){ s[g*4] /= n; s[g*4+1] /= n; s[g*4+2] /= n; has[g] = 1; } else left++; }
+    if(left === M) return false;
+    for(let it = 0; left && it < gw + gh; it++){
+      const nh = has.slice();
+      for(let g = 0; g < M; g++){ if(has[g]) continue; const gx = g % gw, gy = g / gw | 0; let r = 0, gg = 0, b = 0, n = 0;
+        for(let dy = -1; dy <= 1; dy++) for(let dx = -1; dx <= 1; dx++){ const xx = gx + dx, yy = gy + dy; if(xx < 0 || yy < 0 || xx >= gw || yy >= gh) continue; const q = yy*gw + xx; if(!has[q]) continue; r += s[q*4]; gg += s[q*4+1]; b += s[q*4+2]; n++; }
+        if(n){ s[g*4] = r/n; s[g*4+1] = gg/n; s[g*4+2] = b/n; nh[g] = 1; left--; } }
+      has.set(nh);
+    }
+    return true;
+  };
+  if(!fill(bs)) return 0;
+  // màu người: chỉ lấy điểm chắc chắn là người và khác hẳn màu nền quanh đó (mặt nạ hay lấn ra nền vài điểm)
+  for(let y = 0; y < H; y++){ const gy = (y / G | 0) * gw; for(let x = 0; x < W; x++){
+    const p = y*W + x; if(alpha[p] !== 255) continue;
+    const g = gy + (x / G | 0), j = p*4, q = g*4, dr = d[j] - bs[q], dg = d[j+1] - bs[q+1], db = d[j+2] - bs[q+2];
+    if(dr*dr + dg*dg + db*db < 3600) continue;
+    fs[q] += d[j]; fs[q+1] += d[j+1]; fs[q+2] += d[j+2]; fs[q+3]++;
+  } }
+  if(!fill(fs)) return 0;
+  // lượt hai: bỏ các điểm lẫn màu nền (mép pha trộn) khỏi màu người, chỉ giữ điểm gần hẳn màu người
+  const f2 = new Float32Array(M*4);
+  for(let y = 0; y < H; y++){ const gy = (y / G | 0) * gw; for(let x = 0; x < W; x++){
+    const p = y*W + x; if(alpha[p] !== 255) continue;
+    const g = gy + (x / G | 0), j = p*4, q = g*4, f0 = fs[q] - bs[q], f1 = fs[q+1] - bs[q+1], f2b = fs[q+2] - bs[q+2], L = f0*f0 + f1*f1 + f2b*f2b;
+    if(L < 900 || ((d[j] - bs[q])*f0 + (d[j+1] - bs[q+1])*f1 + (d[j+2] - bs[q+2])*f2b) / L < .85) continue;
+    f2[q] += d[j]; f2[q+1] += d[j+1]; f2[q+2] += d[j+2]; f2[q+3]++;
+  } }
+  if(fill(f2)) fs.set(f2);
+  // vùng xét: ô có điểm mép và các ô sát bên
+  const near = new Uint8Array(M);
+  for(let g = 0; g < M; g++) if(band[g]){ const gx = g % gw, gy = g / gw | 0; for(let dy = -2; dy <= 2; dy++) for(let dx = -2; dx <= 2; dx++){ const xx = gx + dx, yy = gy + dy; if(xx >= 0 && yy >= 0 && xx < gw && yy < gh) near[yy*gw + xx] = 1; } }
+  const smp = (s, x, y, o) => { // lấy màu ô theo nội suy hai chiều
+    const fx = Math.min(gw - 1, Math.max(0, x / G - .5)), fy = Math.min(gh - 1, Math.max(0, y / G - .5)), x0 = fx | 0, y0 = fy | 0, x1 = Math.min(gw - 1, x0 + 1), y1 = Math.min(gh - 1, y0 + 1), tx = fx - x0, ty = fy - y0;
+    for(let c = 0; c < 3; c++) o[c] = (s[(y0*gw + x0)*4 + c] * (1 - tx) + s[(y0*gw + x1)*4 + c] * tx) * (1 - ty) + (s[(y1*gw + x0)*4 + c] * (1 - tx) + s[(y1*gw + x1)*4 + c] * tx) * ty;
+  };
+  const B = [0, 0, 0], F = [0, 0, 0]; let changed = 0;
+  for(let y = 0; y < H; y++){ const gy = (y / G | 0) * gw; for(let x = 0; x < W; x++){
+    const p = y*W + x, a0 = alpha[p]; if(a0 === 0 || !near[gy + (x / G | 0)]) continue;
+    smp(bs, x, y, B); smp(fs, x, y, F);
+    const j = p*4, fb0 = F[0] - B[0], fb1 = F[1] - B[1], fb2 = F[2] - B[2], L2 = fb0*fb0 + fb1*fb1 + fb2*fb2;
+    if(L2 < 1600) continue; // màu người gần màu nền: không đủ tin để chỉnh
+    let t = ((d[j] - B[0])*fb0 + (d[j+1] - B[1])*fb1 + (d[j+2] - B[2])*fb2) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+    let a;
+    if(a0 === 255){ if(t > .55) continue; a = t < .15 ? 0 : Math.max(t, .35) * 1.15; } // trong người mà màu giống hệt nền: viền nền còn sót
+    else a = Math.min(1, t * .9 + a0 / 255 * .1);
+    a = a < .1 ? 0 : a > .94 ? 1 : a;
+    alpha[p] = a * 255 + .5 | 0; changed++;
+    if(a > 0 && a < 1){ const k = 1 / Math.max(a, .25); for(let c = 0; c < 3; c++){ const v = B[c] + (d[j+c] - B[c]) * k; d[j+c] = v < 0 ? 0 : v > 255 ? 255 : v; } }
+  } }
+  return changed;
+}
+function idRefineEdges(c, alpha){
+  try{ const x = ctx2(c), id = x.getImageData(0, 0, c.width, c.height); if(idRefineCore(id.data, alpha, c.width, c.height)) x.putImageData(id, 0, 0); }catch(e){ console.error(e); }
 }
 function idSetData(c, cat, alpha){
   Object.assign(ID, {src: c, raw: c, cat, alpha, people: {}, zoom: 1, dx: 0, dy: 0}); $('idZoom').value = 100;
   if(!idMeasure()){ idMsg('Không thấy khuôn mặt. Anh chụp lại nhìn thẳng, đủ sáng, thấy rõ mặt và vai.'); return; }
   idApplyFx();
+  const headH = ID.face.y1 - ID.face.top, need = Math.round(5 / 2.54 * 400 * 0.6 * 0.85);
+  ID.small = headH < need * 0.62; // mặt quá nhỏ: phải phóng to trên 1,6 lần nên kém nét
   idMsg(''); $('idStart').hidden = true; $('idWork').hidden = false; idChips(); idRender();
 }
 function idFrame(){
@@ -2060,6 +2130,7 @@ function idRender(){
   if(!ID.src) return;
   const [cw, ch] = ID_SIZES[ID.size], W = Math.round(cw / 2.54 * 400), H = Math.round(ch / 2.54 * 400);
   ID.out = idSharpen(idCompose(W, H));
+  idMsg(ID.small ? 'Mặt trong ảnh hơi nhỏ nên ảnh thẻ chưa nét. Anh đứng gần hơn, mặt chiếm khoảng nửa khung, chạm vào mặt để lấy nét rồi chụp lại.' : '');
   const v = $('idCv'); v.width = W; v.height = H; v.getContext('2d').drawImage(ID.out, 0, 0);
   v.style.aspectRatio = `${cw} / ${ch}`;
 }
@@ -2159,7 +2230,7 @@ $('icClose').onclick = () => { icStop(); show('idp'); };
 $('icNative').onclick = () => { icStop(); show('idp'); $('idCam').click(); };
 
 /* ---------- ảnh thẻ: làm đẹp (tự cân màu, sáng, mịn da) và làm nét khi xuất ---------- */
-const FX = {auto: true, bright: 10, smooth: 35, sharp: 45};
+const FX = {auto: true, bright: 0, smooth: 20, sharp: 40};
 function idApplyFx(){
   const raw = ID.raw, W = raw.width, H = raw.height, c = canvas(W, H), x = ctx2(c);
   x.drawImage(raw, 0, 0);
@@ -2171,8 +2242,9 @@ function idApplyFx(){
       if(l > 120 && l < 245 && Math.max(r, g, b) - Math.min(r, g, b) < 28){ sum[0] += r; sum[1] += g; sum[2] += b; n++; } }
     let a = 0, lo = 0, hi = 255; for(let v = 0; v < 256; v++){ a += hl[v]; if(a < N*.005) lo = v; if(a < N*.995) hi = v; }
     const gm = (sum[0] + sum[1] + sum[2]) / 3, ok = n > N*.02, gain = sum.map(v => ok ? 1 + (Math.min(1.08, Math.max(.93, gm / v)) - 1) * .6 : 1);
-    const nLo = lo * .4, nHi = hi < 250 ? hi + (250 - hi) * .6 : hi, k = Math.min(1.35, (nHi - nLo) / Math.max(40, hi - lo));
-    const lut = gain.map(g => Uint8ClampedArray.from({length: 256}, (_, v) => nLo + (v * g - lo) * k));
+    const nLo = lo * .5, nHi = hi < 242 ? hi + (242 - hi) * .5 : hi, k = Math.min(1.2, (nHi - nLo) / Math.max(40, hi - lo));
+    const sh = v => v <= 215 ? v : 215 + (v - 215) * 40 / (40 + (v - 215)); // vùng rất sáng (áo trắng, trán) nén lại, không cháy trắng
+    const lut = gain.map(g => Uint8ClampedArray.from({length: 256}, (_, v) => sh(nLo + (v * g - lo) * k)));
     for(let i = 0; i < N; i++){ d[i*4] = lut[0][d[i*4]]; d[i*4+1] = lut[1][d[i*4+1]]; d[i*4+2] = lut[2][d[i*4+2]]; }
   }
   // 2. sáng: nâng vùng tối, giữ vùng sáng
@@ -2180,9 +2252,9 @@ function idApplyFx(){
   x.putImageData(id, 0, 0);
   // 3. mịn da: làm mờ riêng vùng da, giữ nguyên chỗ đổi màu mạnh (mắt, mày, môi, tóc)
   if(FX.smooth > 0 && 'filter' in x){
-    const r = Math.max(2, Math.round(ID.face.fw * 0.022)), bl = canvas(W, H), bx = ctx2(bl);
+    const r = Math.max(2, Math.round(ID.face.fw * 0.015)), bl = canvas(W, H), bx = ctx2(bl);
     bx.filter = `blur(${r}px)`; bx.drawImage(c, 0, 0); bx.filter = 'none';
-    const b = bx.getImageData(0, 0, W, H).data, o = x.getImageData(0, 0, W, H), od = o.data, s = FX.smooth / 100 * 0.9, sg2 = 2 * 20 * 20;
+    const b = bx.getImageData(0, 0, W, H).data, o = x.getImageData(0, 0, W, H), od = o.data, s = FX.smooth / 100 * 0.8, sg2 = 2 * 12 * 12;
     for(let i = 0; i < N; i++){
       const k = ID.cat[i]; if(k !== 2 && k !== 3) continue;
       const j = i*4, df = (Math.abs(od[j] - b[j]) + Math.abs(od[j+1] - b[j+1]) + Math.abs(od[j+2] - b[j+2])) / 3, w = s * Math.exp(-df*df / sg2);
