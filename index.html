@@ -1144,13 +1144,83 @@ function holdToSave(pages){
   });
 }
 async function send(pages){ if(pages.length) await sendItems(pages.map(p => ({name: fname(p, 'jpg'), blob: p.outBlob}))); }
-async function sendItems(items){
-  const files = items.map(it => new File([it.blob], it.name, {type: 'image/jpeg'}));
-  try{
-    if(navigator.canShare && navigator.canShare({files})){ await navigator.share({files}); return; }
-  }catch(e){ if(e?.name === 'AbortError') return; }
+// Chrome cho chia sẻ tối đa 10 tệp và 50 MB mỗi lần; Zalo có thể nhận ít hơn. Nhiều ảnh thì gửi theo đợt hoặc gộp 1 PDF.
+const SHARE_BYTES = 45 * 1048576;
+const shareMax = () => Math.min(10, Math.max(1, +(ls('shareN') || 6)));
+const toFiles = items => items.map(it => new File([it.blob], it.name, {type: it.blob.type || 'image/jpeg'}));
+async function shareFiles(files){
+  try{ if(navigator.canShare && navigator.canShare({files})){ await navigator.share({files}); return 'ok'; } }
+  catch(e){ if(e?.name === 'AbortError') return 'abort'; }
+  return 'no';
+}
+async function saveFallback(items){
   const n = await saveFiles(items);
   if(n > 0) guide(n); else if(n < 0) holdToSave(items.map(it => ({outUrl: URL.createObjectURL(it.blob)})));
+}
+async function sendItems(items){
+  if(!items.length) return;
+  const bytes = items.reduce((a, it) => a + it.blob.size, 0);
+  if(items.length > shareMax() || bytes > SHARE_BYTES) return shareBatches(items);
+  const r = await shareFiles(toFiles(items));
+  if(r === 'no') await saveFallback(items);
+}
+function splitBatches(items, per){
+  const out = []; let cur = [], sz = 0;
+  for(const it of items){
+    if(cur.length && (cur.length >= per || sz + it.blob.size > SHARE_BYTES)){ out.push(cur); cur = []; sz = 0; }
+    cur.push(it); sz += it.blob.size;
+  }
+  if(cur.length) out.push(cur);
+  return out;
+}
+async function pdfFromItems(items){
+  const pages = [];
+  for(const it of items){
+    let b = it.blob; const bm = await createImageBitmap(b);
+    pages.push({outBlob: b, ow: bm.width, oh: bm.height}); bm.close && bm.close();
+  }
+  let pdf = await makePdf(pages);
+  if(pdf.size > SHARE_BYTES){ // ảnh quá nặng thì nén nhẹ lại cho vừa một lần gửi
+    for(const pg of pages){ const bm = await createImageBitmap(pg.outBlob), c = canvas(bm.width, bm.height); c.getContext('2d').drawImage(bm, 0, 0); pg.outBlob = await toBlob(c, 0.78); }
+    pdf = await makePdf(pages);
+  }
+  return pdf;
+}
+function shareBatches(items){
+  const done = new Set(); let per = shareMax(), pdfFile = null, pdfErr = false;
+  const base = (items[0].name || 'anh').replace(/_trang-\d+\.jpe?g$/i, '').replace(/\.jpe?g$/i, '');
+  pdfFromItems(items).then(b => { pdfFile = new File([b], `${base}_${items.length}-trang.pdf`, {type: 'application/pdf'}); if(!$('sheet').hidden && $('sbPdf')) draw(); }).catch(() => { pdfErr = true; if($('sbPdf')) draw(); });
+  const draw = () => sheet(s => {
+    const bs = splitBatches(items, per), left = bs.length - done.size;
+    s.append(el('h3', `Gửi ${items.length} ảnh`));
+    s.append(el('p', left ? `Zalo, Facebook chỉ nhận vài ảnh mỗi lần, nên Em chia thành ${bs.length} đợt. Anh bấm lần lượt từng đợt, chọn Zalo rồi gửi vào nhóm.` : 'Đã gửi đủ các đợt.'));
+    const sg = el('div'); sg.className = 'seg'; sg.style.margin = '0 0 12px';
+    for(const n of [6, 10]){ const b = el('button', `${n} ảnh mỗi đợt`); b.setAttribute('aria-pressed', String(per === n)); b.onclick = () => { if(per === n) return; per = n; ls('shareN', n); done.clear(); draw(); }; sg.append(b); }
+    s.append(sg);
+    let first = true, k = 0;
+    bs.forEach((b, i) => {
+      const a = k + 1, z = k + b.length; k = z;
+      const btn = el('button', done.has(i) ? `Đã gửi đợt ${i+1} (ảnh ${a}–${z})` : `Gửi đợt ${i+1}: ảnh ${a}–${z}`);
+      btn.style.width = '100%'; btn.style.marginBottom = '8px'; btn.className = done.has(i) ? 'hrow' : (first ? 'pri' : '');
+      if(!done.has(i)) first = false;
+      btn.onclick = async () => {
+        const r = await shareFiles(toFiles(b));
+        if(r === 'ok'){ done.add(i); draw(); }
+        else if(r === 'no'){ $('sheet').hidden = true; await saveFallback(b); }
+      };
+      s.append(btn);
+    });
+    s.append(el('p', 'Hoặc gộp tất cả thành 1 file PDF, gửi một lần:'));
+    const pb = el('button', pdfFile ? `Gửi 1 file PDF (${items.length} trang)` : pdfErr ? 'Chưa tạo được PDF' : 'Đang chuẩn bị PDF...');
+    pb.id = 'sbPdf'; pb.style.width = '100%'; pb.style.marginBottom = '8px'; pb.disabled = !pdfFile;
+    pb.onclick = async () => {
+      if(!pdfFile) return;
+      const r = await shareFiles([pdfFile]);
+      if(r === 'no'){ const n = await saveFiles([{name: pdfFile.name, blob: pdfFile}]); toast(n > 0 ? 'Đã lưu file PDF vào máy' : 'Máy này chưa gửi được PDF.'); }
+    };
+    s.append(pb);
+  });
+  draw();
 }
 function target(){ return S.selMode && S.sel.size ? S.pages.filter(p => S.sel.has(p)) : S.pages; }
 $('bSel').onclick = () => {
@@ -1769,7 +1839,7 @@ const ID = {seg: null, src: null, cat: null, alpha: null, face: null, skin: '#d9
 const ID_SIZES = {'3x4': [3, 4], '4x6': [4, 6]};
 const ID_BGS = [['#ffffff', 'Trắng'], ['#3f87d9', 'Xanh dương'], ['#9fc9ef', 'Xanh nhạt'], ['#d9dde2', 'Xám']];
 const ID_OUTFITS = [['none', 'Giữ áo của mình'], ['m-suit', 'Nam: vest, cà vạt'], ['m-shirt', 'Nam: sơ mi trắng'], ['f-suit', 'Nữ: vest'], ['f-shirt', 'Nữ: sơ mi trắng']];
-const APP_VER = '23/12/2026 · 15:30';
+const APP_VER = '24/12/2026 · 09:50';
 $('appVer').textContent = 'Đất Việt Scan · Bản ' + APP_VER;
 const SEG_VER = '0.10.14', SEG_MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite';
 function idMsg(t){ $('idMsg').textContent = t || ''; $('idMsg').hidden = !t; }
@@ -2845,6 +2915,12 @@ function gemKeySheet(after){
   });
 }
 
+// thử nội bộ (#sharetest): 25 ảnh giả để xem màn gửi theo đợt
+if(location.hash === '#sharetest') setTimeout(async () => {
+  const items = [];
+  for(let i = 1; i <= 25; i++){ const c = canvas(1400, 2000), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 1400, 2000); x.fillStyle = '#222'; x.font = 'bold 120px sans-serif'; x.fillText('Phiếu ' + i, 200, 400); items.push({name: `Thu_trang-${i}.jpg`, blob: await toBlob(c, 0.9)}); }
+  sendItems(items);
+}, 500);
 // thử nội bộ (#hwtest): giả một kết quả đọc để xem màn soát, không gọi Google
 if(location.hash === '#hwtest'){ ls('gemKey', 'thu-noi-bo-khong-phai-khoa-that-0000'); window.__hwReader = async () => ({rows: [{ten: 'Người Thử Hai', vt: 'MC', tt: 'X', gio: '8', them: '3', gc: '', unsure: {them: true}}, {ten: 'Người Mới Năm', to: 'Sơ chế', vt: 'VHM', tt: 'X', gio: '8', them: '', gc: '', unsure: {}}, {ten: 'Người Thử Bốn', vt: 'VS', tt: 'CN', gio: '', them: '', gc: 'nghỉ ốm', unsure: {}}], sl: [{ca: ['4090', '4O84', '3662'], unsure: [false, true, false]}]}); }
 /* ---------- nút ở màn đầu, màn trang ---------- */
