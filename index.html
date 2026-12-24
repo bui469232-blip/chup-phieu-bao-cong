@@ -1200,7 +1200,7 @@ function shareBatches(items){
     let first = true, k = 0;
     bs.forEach((b, i) => {
       const a = k + 1, z = k + b.length; k = z;
-      const btn = el('button', done.has(i) ? `Đã gửi đợt ${i+1} (ảnh ${a}–${z})` : `Gửi đợt ${i+1}: ảnh ${a}–${z}`);
+      const rg = a === z ? `ảnh ${a}` : `ảnh ${a}–${z}`, btn = el('button', done.has(i) ? `Đã gửi đợt ${i+1} (${rg})` : `Gửi đợt ${i+1}: ${rg}`);
       btn.style.width = '100%'; btn.style.marginBottom = '8px'; btn.className = done.has(i) ? 'hrow' : (first ? 'pri' : '');
       if(!done.has(i)) first = false;
       btn.onclick = async () => {
@@ -1839,7 +1839,7 @@ const ID = {seg: null, src: null, cat: null, alpha: null, face: null, skin: '#d9
 const ID_SIZES = {'3x4': [3, 4], '4x6': [4, 6]};
 const ID_BGS = [['#ffffff', 'Trắng'], ['#3f87d9', 'Xanh dương'], ['#9fc9ef', 'Xanh nhạt'], ['#d9dde2', 'Xám']];
 const ID_OUTFITS = [['none', 'Giữ áo của mình'], ['m-suit', 'Nam: vest, cà vạt'], ['m-shirt', 'Nam: sơ mi trắng'], ['f-suit', 'Nữ: vest'], ['f-shirt', 'Nữ: sơ mi trắng']];
-const APP_VER = '24/12/2026 · 09:50';
+const APP_VER = '24/12/2026 · 10:00';
 $('appVer').textContent = 'Đất Việt Scan · Bản ' + APP_VER;
 const SEG_VER = '0.10.14', SEG_MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite';
 function idMsg(t){ $('idMsg').textContent = t || ''; $('idMsg').hidden = !t; }
