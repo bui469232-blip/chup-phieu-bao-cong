@@ -408,7 +408,7 @@ canvas.pad{width:100%;height:220px;background:#fff;border:2px dashed var(--line)
 </section>
 
 <section id="crop" class="view" hidden>
-  <p>Kéo 4 chấm tròn vào đúng 4 góc phiếu</p>
+  <p>Bấm Cắt thẳng, app tự ôm khung vào trang phiếu. Khung chưa đúng thì kéo 4 chấm tròn.</p>
   <canvas id="cv"></canvas>
   <div class="tools">
     <button id="cCancel"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg><span class="lb">Huỷ</span></button>
@@ -737,6 +737,214 @@ function detect(src, strict, size){
   return ar < W*H*0.04 ? fullQuad(W, H) : quad;
 }
 
+// dò trang giấy theo đường mép thẳng: tìm các đường thẳng dài (Hough), ghép thành tứ giác, chấm điểm theo độ đổi sáng dọc 4 cạnh
+function pageFind(d, w, h){
+  const N = w*h, L = new Float32Array(N), P = new Float32Array(N);
+  for(let i = 0; i < N; i++){ const r = d[i*4], g = d[i*4+1], b = d[i*4+2], mx = Math.max(r, g, b), mn = Math.min(r, g, b); L[i] = .299*r + .587*g + .114*b; P[i] = mx - .8*(mx - mn); }
+  const blur = a => { const t = new Float32Array(N), o = new Float32Array(N);
+    for(let y = 0; y < h; y++){ let s = 0; const r = y*w; for(let x = -2; x <= 2; x++) s += a[r + Math.min(w-1, Math.max(0, x))];
+      for(let x = 0; x < w; x++){ t[r+x] = s / 5; s += a[r + Math.min(w-1, x+3)] - a[r + Math.max(0, x-2)]; } }
+    for(let x = 0; x < w; x++){ let s = 0; for(let y = -2; y <= 2; y++) s += t[Math.min(h-1, Math.max(0, y))*w + x];
+      for(let y = 0; y < h; y++){ o[y*w+x] = s / 5; s += t[Math.min(h-1, y+3)*w + x] - t[Math.max(0, y-2)*w + x]; } }
+    return o; };
+  const Lb = blur(L), Pb = blur(P);
+  // độ dốc: lấy kênh đổi mạnh hơn (sáng hoặc "giống giấy")
+  const gx = new Float32Array(N), gy = new Float32Array(N), m = new Float32Array(N);
+  for(let y = 1; y < h-1; y++) for(let x = 1; x < w-1; x++){
+    const i = y*w + x;
+    const ax = (Lb[i-w+1] + 2*Lb[i+1] + Lb[i+w+1]) - (Lb[i-w-1] + 2*Lb[i-1] + Lb[i+w-1]), ay = (Lb[i+w-1] + 2*Lb[i+w] + Lb[i+w+1]) - (Lb[i-w-1] + 2*Lb[i-w] + Lb[i-w+1]);
+    const bx = (Pb[i-w+1] + 2*Pb[i+1] + Pb[i+w+1]) - (Pb[i-w-1] + 2*Pb[i-1] + Pb[i+w-1]), by = (Pb[i+w-1] + 2*Pb[i+w] + Pb[i+w+1]) - (Pb[i-w-1] + 2*Pb[i-w] + Pb[i-w+1]);
+    const ma = ax*ax + ay*ay, mb = bx*bx + by*by;
+    if(ma >= mb){ gx[i] = ax; gy[i] = ay; m[i] = Math.sqrt(ma) / 4; } else { gx[i] = bx; gy[i] = by; m[i] = Math.sqrt(mb) / 4; }
+  }
+  // ngưỡng điểm mép: ít nhất 6, và thuộc 12% điểm đổi mạnh nhất
+  const hs = new Uint32Array(256); for(let i = 0; i < N; i++) hs[Math.min(255, m[i] | 0)]++;
+  let acc = 0, thr = 255; for(let v = 255; v >= 0; v--){ acc += hs[v]; if(acc > N*.12){ thr = v; break; } }
+  thr = Math.max(5, Math.min(thr, 9));
+  // Hough có hướng: mỗi điểm chỉ bỏ phiếu quanh hướng mép của nó
+  const T = 180, D = Math.hypot(w, h), RS = 1.5, NR = Math.ceil(2*D / RS) + 1, H = new Float32Array(T*NR);
+  const CS = new Float32Array(T), SN = new Float32Array(T); for(let t = 0; t < T; t++){ CS[t] = Math.cos(t*Math.PI/T); SN[t] = Math.sin(t*Math.PI/T); }
+  for(let y = 2; y < h-2; y++) for(let x = 2; x < w-2; x++){
+    const i = y*w + x, v = m[i]; if(v < thr) continue;
+    // bỏ điểm không phải đỉnh theo hướng dốc
+    const ax = Math.abs(gx[i]), ay = Math.abs(gy[i]); let a, b;
+    if(ax > 2.4*ay){ a = m[i-1]; b = m[i+1]; } else if(ay > 2.4*ax){ a = m[i-w]; b = m[i+w]; } else if(gx[i]*gy[i] > 0){ a = m[i-w-1]; b = m[i+w+1]; } else { a = m[i-w+1]; b = m[i+w-1]; }
+    if(v < a || v < b) continue;
+    // chỉ tính mép bậc (hai bên khác sáng hẳn), bỏ nét kẻ mảnh của bảng, chữ
+    const gm = Math.hypot(gx[i], gy[i]), nx = gx[i] / gm, ny = gy[i] / gm;
+    const x1 = Math.round(x + 4*nx), y1 = Math.round(y + 4*ny), x2 = Math.round(x - 4*nx), y2 = Math.round(y - 4*ny);
+    if(x1 < 0 || y1 < 0 || x2 < 0 || y2 < 0 || x1 >= w || x2 >= w || y1 >= h || y2 >= h) continue;
+    const stp = Math.max(Math.abs(Lb[y1*w+x1] - Lb[y2*w+x2]), Math.abs(Pb[y1*w+x1] - Pb[y2*w+x2]));
+    if(stp < 8) continue;
+    let th = Math.atan2(gy[i], gx[i]); if(th < 0) th += Math.PI; const tb = Math.round(th / Math.PI * T);
+    for(let k = -3; k <= 3; k++){ const t = ((tb + k) % T + T) % T, r = x*CS[t] + y*SN[t]; H[t*NR + Math.round((r + D) / RS)] += stp; }
+  }
+  // lấy các đỉnh Hough (đường thẳng mạnh), bỏ đỉnh sát nhau
+  const lines = [], used = new Uint8Array(T*NR);
+  let hmax = 0; for(let i = 0; i < T*NR; i++) if(H[i] > hmax) hmax = H[i];
+  const idx = []; for(let i = 0; i < T*NR; i++) if(H[i] > hmax * .04) idx.push(i);
+  idx.sort((a, b) => H[b] - H[a]);
+  const perDir = new Uint8Array(18); // mỗi hướng (10 độ) giữ tối đa 9 đường, để chữ, kẻ bảng ngang không chiếm hết chỗ của mép giấy
+  for(const i of idx){
+    if(lines.length >= 44) break; if(used[i]) continue;
+    const t = i / NR | 0, r = i % NR, db = Math.round(t / 10) % 18;
+    if(perDir[db] >= 12){ used[i] = 1; continue; }
+    perDir[db]++;
+    for(let dt = -5; dt <= 5; dt++) for(let dr = -7; dr <= 7; dr++){ const tt = t + dt, rr = r + dr; let T2 = tt, R2 = rr; if(tt < 0){ T2 = tt + T; R2 = NR - 1 - rr; } else if(tt >= T){ T2 = tt - T; R2 = NR - 1 - rr; } if(R2 >= 0 && R2 < NR) used[T2*NR + R2] = 1; }
+    lines.push({th: t*Math.PI/T, c: CS[t], s: SN[t], rho: r*RS - D, v: H[i]});
+  }
+  // chấm từng đường: dọc đường, chỗ nào là mép bậc (hai bên khác sáng) hoặc nét kẻ mảnh tối
+  const S = (a, x, y) => { if(x < 0 || y < 0 || x > w-1.001 || y > h-1.001) return NaN; const x0 = x | 0, y0 = y | 0, fx = x - x0, fy = y - y0, i = y0*w + x0;
+    return a[i]*(1-fx)*(1-fy) + a[i+1]*fx*(1-fy) + a[i+w]*(1-fx)*fy + a[i+w+1]*fx*fy; };
+  const ST = 1.5;
+  for(const l of lines){
+    // điểm trên đường: (rho*c - t*s, rho*s + t*c)
+    const t0 = -D, n = Math.ceil(2*D / ST), sup = new Float32Array(n + 1), sg = new Float32Array(n + 1), inn = new Float32Array(n + 1);
+    for(let k = 0; k < n; k++){
+      const t = t0 + k*ST, px = l.rho*l.c - t*l.s, py = l.rho*l.s + t*l.c;
+      let best = 0, bs = 0, inside = 0;
+      if(px >= 1 && py >= 1 && px <= w-2 && py <= h-2){
+        inside = 1;
+        for(let o = -2; o <= 2; o += 1){
+          const qx = px + l.c*o, qy = py + l.s*o;
+          let a1 = 0, a2 = 0, p1 = 0, p2 = 0, cnt = 0;
+          for(let j = 3; j <= 7; j += 2){ const u = S(Lb, qx + l.c*j, qy + l.s*j), v = S(Lb, qx - l.c*j, qy - l.s*j); if(isNaN(u) || isNaN(v)) continue; a1 += u; a2 += v; p1 += S(Pb, qx + l.c*j, qy + l.s*j); p2 += S(Pb, qx - l.c*j, qy - l.s*j); cnt++; }
+          if(!cnt) continue;
+          a1 /= cnt; a2 /= cnt; p1 /= cnt; p2 /= cnt;
+          const step = Math.max(Math.abs(a1 - a2), Math.abs(p1 - p2)), mid = S(Lb, qx, qy), line = Math.min(a1, a2) - mid;
+          const sc = Math.max(step / 16, line / 12);
+          if(sc > best){ best = sc; bs = Math.abs(a1 - a2) >= Math.abs(p1 - p2) ? Math.sign(a1 - a2) : Math.sign(p1 - p2); if(line / 12 > step / 16) bs = 0; }
+        }
+      }
+      sup[k+1] = sup[k] + Math.min(1, best); sg[k+1] = sg[k] + (best >= 1 ? bs : 0); inn[k+1] = inn[k] + inside;
+    }
+    Object.assign(l, {t0, n, sup, sg, inn});
+  }
+  const tOf = (l, p) => Math.max(0, Math.min(l.n, Math.round((-p[0]*l.s + p[1]*l.c - l.t0) / ST)));
+  const sideSup = (l, A, B) => { let a = tOf(l, A), b = tOf(l, B); if(a > b){ const t = a; a = b; b = t; } const len = b - a; if(len < 4) return null;
+    const inn = l.inn[b] - l.inn[a], s = l.sup[b] - l.sup[a], g = Math.abs(l.sg[b] - l.sg[a]);
+    return {f: inn ? s / inn : 0, vis: inn / len, pol: s > 0 ? Math.min(1, g / Math.max(1, s) * 1.2) : 0}; };
+  const X = (a, b) => { const den = a.c*b.s - a.s*b.c; if(Math.abs(den) < 1e-6) return null; return [(a.rho*b.s - b.rho*a.s) / den, (b.rho*a.c - a.rho*b.c) / den]; };
+  const angd = (a, b) => { let d = Math.abs(a.th - b.th); return Math.min(d, Math.PI - d); };
+  const pairs = [], mn = Math.min(w, h);
+  for(let i = 0; i < lines.length; i++) for(let j = i + 1; j < lines.length; j++){
+    const A = lines[i], B = lines[j]; if(angd(A, B) > 0.6) continue;
+    const mid = [w/2, h/2], dA = A.rho - mid[0]*A.c - mid[1]*A.s, dB0 = B.rho - mid[0]*B.c - mid[1]*B.s, dB = Math.abs(A.th - B.th) > Math.PI/2 ? -dB0 : dB0;
+    if(Math.abs(dA - dB) < mn * .12) continue;
+    pairs.push([A, B]);
+  }
+  let cands = [];
+  const MG = .12;
+  for(let i = 0; i < pairs.length; i++) for(let j = i + 1; j < pairs.length; j++){
+    const [a1, a2] = pairs[i], [b1, b2] = pairs[j];
+    if(angd(a1, b1) < 0.95) continue;
+    const c = [X(a1, b1), X(b1, a2), X(a2, b2), X(b2, a1)]; if(c.some(p => !p)) continue;
+    if(c.some(p => p[0] < -w*MG || p[1] < -h*MG || p[0] > w*(1+MG) || p[1] > h*(1+MG))) continue;
+    const q = order(c), ar = area(q); if(ar < w*h*.06) continue;
+    // lồi, góc trong 50..130 độ
+    let ok = true; for(let k = 0; k < 4; k++){ const p0 = q[(k+3)%4], p1 = q[k], p2 = q[(k+1)%4], v1x = p0[0]-p1[0], v1y = p0[1]-p1[1], v2x = p2[0]-p1[0], v2y = p2[1]-p1[1];
+      const cs = (v1x*v2x + v1y*v2y) / (Math.hypot(v1x, v1y) * Math.hypot(v2x, v2y)); if(cs > .64 || cs < -.64){ ok = false; break; } }
+    if(!ok) continue;
+    // cạnh nào thuộc đường nào
+    const sideLine = k => { const A = q[k], B = q[(k+1)%4]; let best = null, bd = 1e9; for(const l of [a1, a2, b1, b2]){ const d = Math.abs(A[0]*l.c + A[1]*l.s - l.rho) + Math.abs(B[0]*l.c + B[1]*l.s - l.rho); if(d < bd){ bd = d; best = l; } } return best; };
+    const ss = []; for(let k = 0; k < 4; k++){ const r = sideSup(sideLine(k), q[k], q[(k+1)%4]); if(!r){ ok = false; break; } ss.push(r); }
+    if(!ok) continue;
+    cands.push({q, ss, ar, ls: [a1, a2, b1, b2]});
+  }
+  const rate = cd => {
+    const sides = cd.ss.map(r => r.f * (.55 + .45*r.pol) * Math.sqrt(Math.max(.2, r.vis)));
+    const mean = sides.reduce((a, b) => a + b, 0) / 4, lo = Math.min(...sides);
+    const q = cd.q, la = (dist(q[0], q[1]) + dist(q[2], q[3])) / 2, lb = (dist(q[1], q[2]) + dist(q[3], q[0])) / 2, rt = Math.max(la, lb) / Math.min(la, lb);
+    const fa = Math.min(1, .85 + .5 * cd.ar / (w*h)), fr = .8 + .2*Math.exp(-(((rt - 1.414) / .4) ** 2));
+    const cx = q.reduce((s, p) => s + p[0], 0) / 4, cy = q.reduce((s, p) => s + p[1], 0) / 4, off = Math.hypot(cx - w/2, cy - h/2) / Math.hypot(w/2, h/2);
+    // có mép bậc dài cắt ngang bên trong, song song một cạnh: thường là hai tờ chồng nhau, khung đang gộp cả hai
+    let inner = 1;
+    for(const [pA, pB, qA, qB] of [[cd.ls[0], cd.ls[1], cd.ls[2], cd.ls[3]], [cd.ls[2], cd.ls[3], cd.ls[0], cd.ls[1]]]){
+      for(const l of lines){
+        if(l === pA || l === pB || angd(l, pA) > .12) continue;
+        const e1 = X(l, qA), e2 = X(l, qB); if(!e1 || !e2) continue;
+        const dA = Math.abs(e1[0]*pA.c + e1[1]*pA.s - pA.rho), dB = Math.abs(e1[0]*pB.c + e1[1]*pB.s - pB.rho), rel = dA / (dA + dB);
+        if(rel < .15 || rel > .85) continue;
+        const r = sideSup(l, e1, e2); if(!r || r.vis < .8) continue;
+        if(r.f > .6 && r.pol > .7) inner = Math.min(inner, .65);
+      }
+    }
+    return (.35*mean + .65*lo) * fa * fr * (1 - .3*off) * inner;
+  };
+  for(const cd of cands) cd.score = rate(cd);
+  cands.sort((a, b) => b.score - a.score);
+  return {cands: cands.slice(0, 80), Lb, Pb};
+}
+
+
+// tự xoay cho chữ đứng: dòng chữ chạy ngang hay dọc (độ "sọc" của tổng mực theo hàng, theo cột), rồi đầu nào là đầu trang
+// (chữ căn lề trái thẳng hơn lề phải; dấu tiếng Việt nằm trên dòng nhiều hơn dưới dòng). Trả số lần xoay 90 độ theo chiều kim đồng hồ, hoặc -1 nếu chưa chắc.
+function textRot(d, W, H){
+  const k = Math.min(1, 900 / Math.max(W, H)), w = Math.max(16, Math.round(W*k)), h = Math.max(16, Math.round(H*k)), N = w*h, g = new Float32Array(N);
+  for(let y = 0; y < h; y++){ const sy = Math.min(H-1, y / k | 0); for(let x = 0; x < w; x++){ const sx = Math.min(W-1, x / k | 0), i = (sy*W + sx)*4; g[y*w+x] = .299*d[i] + .587*d[i+1] + .114*d[i+2]; } }
+  // nền giấy: sáng nhất từng ô 12x12, làm mượt
+  const B = 12, bw = Math.ceil(w / B), bh = Math.ceil(h / B), bm = new Float32Array(bw*bh);
+  for(let y = 0; y < h; y++) for(let x = 0; x < w; x++){ const q = (y / B | 0)*bw + (x / B | 0); if(g[y*w+x] > bm[q]) bm[q] = g[y*w+x]; }
+  const bg = q => { let s = 0, n = 0; const bx = q % bw, by = q / bw | 0; for(let dy = -1; dy <= 1; dy++) for(let dx = -1; dx <= 1; dx++){ const xx = bx + dx, yy = by + dy; if(xx < 0 || yy < 0 || xx >= bw || yy >= bh) continue; s += bm[yy*bw + xx]; n++; } return s / n; };
+  const bgs = new Float32Array(bw*bh); for(let q = 0; q < bw*bh; q++) bgs[q] = bg(q);
+  const ink = new Uint8Array(N); let tot = 0;
+  for(let y = 0; y < h; y++) for(let x = 0; x < w; x++){ const b = bgs[(y / B | 0)*bw + (x / B | 0)], v = g[y*w+x]; if(b - v > Math.max(30, b * .2)){ ink[y*w+x] = 1; tot++; } }
+  if(tot < N * .004) return -1;
+  // bỏ nét dài (kẻ bảng, mép): điểm mực có dải ngang hoặc dọc dài quá 12% khung
+  const strip = (a, w, h) => { const o = a.slice(), L = Math.round(Math.max(w, h) * .12);
+    for(let y = 0; y < h; y++){ let s = -1; for(let x = 0; x <= w; x++){ const v = x < w ? a[y*w+x] : 0; if(v && s < 0) s = x; if(!v && s >= 0){ if(x - s > L) for(let t = s; t < x; t++) o[y*w+t] = 0; s = -1; } } }
+    for(let x = 0; x < w; x++){ let s = -1; for(let y = 0; y <= h; y++){ const v = y < h ? a[y*w+x] : 0; if(v && s < 0) s = y; if(!v && s >= 0){ if(y - s > L) for(let t = s; t < y; t++) o[t*w+x] = 0; s = -1; } } }
+    return o; };
+  const A = strip(ink, w, h);
+  const stripe = (a, w, h, byRow) => { const n = byRow ? h : w, r = new Float32Array(n);
+    for(let y = 0; y < h; y++) for(let x = 0; x < w; x++) if(a[y*w+x]) r[byRow ? y : x]++;
+    let e = 0, s = 0; for(let i = 1; i < n; i++){ e += (r[i] - r[i-1]) ** 2; s += r[i] * r[i]; } return s ? e / s : 0; };
+  const er = stripe(A, w, h, true), ec = stripe(A, w, h, false);
+  let vertical; if(er > ec * 1.25) vertical = false; else if(ec > er * 1.25) vertical = true; else return -1;
+  // xoay về dòng ngang (xoay 90 độ theo chiều kim đồng hồ nếu chữ đang dọc)
+  let a = A, ww = w, hh = h;
+  if(vertical){ ww = h; hh = w; a = new Uint8Array(N); for(let y = 0; y < h; y++) for(let x = 0; x < w; x++) a[x*ww + (h - 1 - y)] = A[y*w + x]; }
+  const r = new Float32Array(hh); for(let y = 0; y < hh; y++) for(let x = 0; x < ww; x++) r[y] += a[y*ww+x];
+  let mx = 0; for(const v of r) if(v > mx) mx = v;
+  // tách từng dòng chữ: chỗ trũng của tổng mực theo hàng so với vùng quanh đó
+  const sm = new Float32Array(hh); for(let y = 0; y < hh; y++){ let s = 0, n = 0; for(let t = -1; t <= 1; t++){ const yy = y + t; if(yy >= 0 && yy < hh){ s += r[yy]; n++; } } sm[y] = s / n; }
+  const lm = new Float32Array(hh); for(let y = 0; y < hh; y++){ let m2 = 0; for(let t = -25; t <= 25; t++){ const yy = y + t; if(yy >= 0 && yy < hh && sm[yy] > m2) m2 = sm[yy]; } lm[y] = m2; }
+  let up = 0, dn = 0, nb = 0;
+  for(let y = 0; y < hh;){
+    if(sm[y] <= lm[y] * .2 || sm[y] < 2){ y++; continue; }
+    let y1 = y; while(y1 < hh && sm[y1] > lm[y1] * .2 && sm[y1] >= 2) y1++;
+    const bh2 = y1 - y;
+    if(bh2 >= 6 && bh2 <= 45){
+      let pk = 0; for(let t = y; t < y1; t++) if(r[t] > pk) pk = r[t];
+      let c0 = y, c1 = y1 - 1; while(c0 < y1 && r[c0] < pk * .45) c0++; while(c1 > y && r[c1] < pk * .45) c1--;
+      let u = 0, dd = 0; for(let t = y; t < c0; t++) u += r[t]; for(let t = c1 + 1; t < y1; t++) dd += r[t];
+      const tt = u + dd; if(tt > 0){ up += u / tt; dn += dd / tt; nb++; }
+    }
+    y = y1;
+  }
+  if(nb < 4) return vertical ? -1 : 0;
+  const vote = (up - dn) / nb;
+  if(Math.abs(vote) < .05) return vertical ? -1 : 0;
+  const flip = vote < 0;
+  return vertical ? (flip ? 3 : 1) : (flip ? 2 : 0);
+}
+
+// dò trang trên ảnh gốc: tìm theo đường mép thẳng (pageFind), bám sát mép, đổi về toạ độ ảnh gốc. score là độ chắc (khoảng 0,6 trở lên là chắc)
+const PAGE_OK = .42;
+function findPageIn(src, size){
+  const W = src.width, H = src.height, k = Math.min(1, (size || 800) / Math.max(W, H)), w = Math.max(16, Math.round(W*k)), h = Math.max(16, Math.round(H*k));
+  try{
+    const c = canvas(w, h), x = ctx2(c); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, w, h);
+    const r = pageFind(x.getImageData(0, 0, w, h).data, w, h), b = r.cands[0];
+    if(b && b.score > .2){
+      const q = refine(order(b.q.map(p => p.slice())), r.Pb, w, h);
+      return {quad: q.map(p => [Math.min(W, Math.max(0, p[0] / k)), Math.min(H, Math.max(0, p[1] / k))]), score: b.score};
+    }
+  }catch(e){ console.error(e); }
+  const q = detect(src, true);
+  return q ? {quad: q, score: .3} : {quad: fullQuad(W, H), score: 0};
+}
+
 /* ---------- xử lý nặng chạy nền (Web Worker) ---------- */
 const WORKER_SRC = `
 function otsu(hist, total){
@@ -833,10 +1041,8 @@ function enhance(src, W, H, mode){
       const p = y*W + x, i = p*4;
       if(mode === 'ink'){
         // rõ chữ: giấy trắng hẳn (xoá bóng tay, ố vàng), nét bút đậm lên nhưng giữ màu mực (xanh, đỏ, đen)
-        const rn = Math.min(1, d[i]/br), gn = Math.min(1, d[i+1]/bgc), bn = Math.min(1, d[i+2]/bb);
-        const v = 0.3*rn + 0.59*gn + 0.11*bn;
-        let a = 1 - lv(v, 0.42, 0.86); a = Math.pow(a, 0.65);
-        d[i] = 255*(1 - a) + a*255*rn*rn*rn; d[i+1] = 255*(1 - a) + a*255*gn*gn*gn; d[i+2] = 255*(1 - a) + a*255*bn*bn*bn;
+        // lượt 1: chỉ đưa về màu so với nền giấy (0..255), lượt 2 bên dưới mới quyết định điểm nào là mực
+        d[i] = 255 * Math.min(1, d[i]/br); d[i+1] = 255 * Math.min(1, d[i+1]/bgc); d[i+2] = 255 * Math.min(1, d[i+2]/bb);
       } else if(mode === 'color'){
         const r = pw[(lv(d[i]/br, 0.1, 0.9) * 255) | 0], g = pw[(lv(d[i+1]/bgc, 0.1, 0.9) * 255) | 0], b = pw[(lv(d[i+2]/bb, 0.1, 0.9) * 255) | 0];
         const l = 0.3*r + 0.59*g + 0.11*b;
@@ -854,16 +1060,30 @@ function enhance(src, W, H, mode){
     for(let p = 0, i = 0; p < N; p++, i += 4){ const v = 255 * lv(L[p], t - 0.07, t + 0.05); d[i] = d[i+1] = d[i+2] = v; }
     return d;
   }
-  if(mode === 'ink'){ // nét mảnh thì dày thêm một chút: trộn với ảnh lấy điểm tối nhất quanh 3x3
+  let INK = null;
+  if(mode === 'ink'){
+    // lượt 2: độ đậm lấy nửa điểm, nửa trung bình 3x3 quanh nó: hạt nhiễu nhỏ bị bỏ, nét chữ in nhỏ, nhạt vẫn giữ (ngưỡng trắng 0,91 thay 0,86)
+    const V = new Float32Array(N); for(let p = 0, i = 0; p < N; p++, i += 4) V[p] = (0.3*d[i] + 0.59*d[i+1] + 0.11*d[i+2]) / 255;
+    INK = new Uint8Array(N);
+    for(let y = 0; y < H; y++) for(let x = 0; x < W; x++){
+      const p = y*W + x, i = p*4; let s = 0, n = 0;
+      for(let dy = -1; dy <= 1; dy++){ const yy = y + dy; if(yy < 0 || yy >= H) continue; for(let dx = -1; dx <= 1; dx++){ const xx = x + dx; if(xx < 0 || xx >= W) continue; s += V[yy*W + xx]; n++; } }
+      const e = 0.5*V[p] + 0.5*s/n; let a = 1 - lv(e, 0.45, 0.91); a = Math.pow(a, 0.7); INK[p] = a * 255;
+      const rn = d[i]/255, gn = d[i+1]/255, bn = d[i+2]/255;
+      d[i] = 255*(1 - a) + a*255*rn*rn*rn; d[i+1] = 255*(1 - a) + a*255*gn*gn*gn; d[i+2] = 255*(1 - a) + a*255*bn*bn*bn;
+    }
+  }
+  if(mode === 'ink'){ // nét mảnh thì dày thêm một chút (chỉ ở điểm chắc là mực, không làm to hạt nhiễu)
     const c0 = new Uint8ClampedArray(d), rw = W*4;
     for(let y = 1; y < H-1; y++) for(let x = 1; x < W-1; x++){
+      if(INK[y*W + x] < 60 && INK[y*W + x - 1] < 90 && INK[y*W + x + 1] < 90 && INK[(y-1)*W + x] < 90 && INK[(y+1)*W + x] < 90) continue;
       const i = (y*W + x)*4; let li = i, lm = c0[i] + c0[i+1] + c0[i+2];
       for(const j of [i-4, i+4, i-rw, i+rw]){ const lj = c0[j] + c0[j+1] + c0[j+2]; if(lj < lm){ lm = lj; li = j; } }
       if(li !== i) for(let ch = 0; ch < 3; ch++) d[i+ch] = (c0[i+ch] + c0[li+ch]) >> 1;
     }
   }
   // làm sắc nét
-  const c = new Uint8ClampedArray(d), row = W*4, amt = mode === 'gray' ? 0.6 : mode === 'ink' ? 0.4 : 0.55;
+  const c = new Uint8ClampedArray(d), row = W*4, amt = mode === 'gray' ? 0.6 : mode === 'ink' ? 0.3 : 0.55;
   for(let y = 1; y < H-1; y++) for(let x = 1; x < W-1; x++){
     const i = (y*W + x) * 4;
     for(let ch = 0; ch < 3; ch++){ const k = i + ch, v = c[k]; d[k] = v + amt * (4*v - c[k-4] - c[k+4] - c[k-row] - c[k+row]); }
@@ -927,6 +1147,7 @@ async function rewarp(p, src){
   const x = ctx2(src), sd = x.getImageData(0, 0, src.width, src.height).data;
   const r = await work({op: 'warp', src: sd.buffer, sw: src.width, sh: src.height, quad: p.quad, maxOut: MAXOUT, mode: p.mode}, [sd.buffer]);
   const buf = new Uint8ClampedArray(r.warp);
+  if(!p.rotSet){ p.rotSet = true; try{ const t = textRot(buf, r.W, r.H); if(t > 0){ p.rot = t; } }catch(e){ console.error(e); } }
   warpCache = {id: p.id, W: r.W, H: r.H, buf};
   await finish(p, r.W, r.H, r.out);
   p.warpReady = saveWarpBlob(p, r.W, r.H, buf); // lưu dự phòng, không bắt chờ
@@ -945,7 +1166,7 @@ async function addFiles(files){
     try{
       busy(files.length > 1 ? `Đang xử lý ảnh ${k}/${files.length}...` : 'Đang cắt thẳng, làm nét...'); await tick();
       const src = await srcCanvas(f);
-      const p = {id: S.next, n: S.next, file: f, quad: detect(src), rot: 0, mode: S.lastMode || 'color', stamp: stamp()};
+      const p = {id: S.next, n: S.next, file: f, quad: findPageIn(src).quad, rot: 0, mode: S.lastMode || 'color', stamp: stamp()};
       S.next++;
       await rewarp(p, src);
       S.pages.push(p); last = S.pages.length - 1;
@@ -999,7 +1220,7 @@ function openPage(i){
   show('page');
 }
 $('bDone').onclick = $('bBack').onclick = () => { drawHome(); show('home'); };
-$('bRot').onclick = async () => { const p = S.pages[S.cur]; p.rot = (p.rot + 1) % 4; await render(p); busy(); openPage(S.cur); };
+$('bRot').onclick = async () => { const p = S.pages[S.cur]; p.rot = (p.rot + 1) % 4; p.rotSet = true; await render(p); busy(); openPage(S.cur); };
 $('bDel').onclick = () => {
   const p = S.pages[S.cur];
   if($('bDel').dataset.sure !== '1'){ $('bDel').dataset.sure = '1'; $('bDel').querySelector('.lb').textContent = 'Bấm lần nữa để xoá'; setTimeout(() => { $('bDel').dataset.sure = ''; $('bDel').querySelector('.lb').textContent = 'Xoá'; }, 3000); return; }
@@ -1010,7 +1231,7 @@ $('bNext').onclick = () => openCam();
 $('bShare1').onclick = () => send([S.pages[S.cur]]);
 $('bCrop').onclick = async () => {
   const p = S.pages[S.cur]; busy('Đang mở ảnh gốc...'); await tick();
-  try{ S.crop = {p, src: await srcCanvas(p.file), quad: p.quad.map(q => q.slice())}; }catch(e){ busy(); toast('Không mở được ảnh gốc.'); return; }
+  try{ S.crop = {p, src: await srcCanvas(p.file), quad: p.quad.map(q => q.slice()), touched: !!p.manual}; }catch(e){ busy(); toast('Không mở được ảnh gốc.'); return; }
   busy(); openCrop();
 };
 function openCrop(){ $('cCancel').querySelector('.lb').textContent = S.crop.isNew ? 'Chụp lại' : 'Huỷ'; show('crop'); layoutCrop(); }
@@ -1054,16 +1275,30 @@ cv.addEventListener('pointerdown', e => {
 cv.addEventListener('pointermove', e => {
   if(drag < 0) return; const m = evPt(e), s = S.crop.src;
   S.crop.quad[drag] = [Math.min(s.width, Math.max(0, (m[0] + finger[0] - V.ox) / V.k)), Math.min(s.height, Math.max(0, (m[1] + finger[1] - V.oy) / V.k))];
+  S.crop.touched = S.crop.dragged = true;
   drawCrop();
 });
 const endDrag = () => { if(drag >= 0){ drag = -1; drawCrop(); } };
 cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
 window.addEventListener('resize', () => { if(!$('crop').hidden) layoutCrop(); });
-$('cAuto').onclick = () => { S.crop.quad = detect(S.crop.src); drawCrop(); };
-$('cFull').onclick = () => { const s = S.crop.src; S.crop.quad = [[0,0],[s.width,0],[s.width,s.height],[0,s.height]]; drawCrop(); };
+$('cAuto').onclick = () => { const r = findPageIn(S.crop.src, 1000); S.crop.quad = r.quad; S.crop.score = r.score; S.crop.touched = false; drawCrop(); if(r.score < PAGE_OK) toast('Chưa chắc mép phiếu, Anh xem lại khung.'); };
+$('cFull').onclick = () => { const s = S.crop.src; S.crop.quad = [[0,0],[s.width,0],[s.width,s.height],[0,s.height]]; S.crop.touched = true; drawCrop(); };
 $('cCancel').onclick = () => { const n = S.crop && S.crop.isNew; S.crop = null; if(n) openCam(); else openPage(S.cur); };
 $('cOk').onclick = async () => {
-  const {p, src, quad} = S.crop; p.quad = quad;
+  const C = S.crop;
+  // chưa kéo góc tay: dò lại mép trên ảnh gốc rõ hơn rồi tự ôm khung vào trang; đã kéo tay thì giữ nguyên khung của Anh
+  if(!C.touched){
+    busy('Đang tìm mép phiếu...'); await tick();
+    const r = findPageIn(C.src, 1000); busy();
+    if(r.score >= PAGE_OK) C.quad = r.quad;
+    else {
+      if(r.score > (C.score || 0)){ C.quad = r.quad; C.score = r.score; }
+      C.touched = true; drawCrop();
+      toast('App chưa chắc mép phiếu. Anh xem khung, kéo góc nếu cần rồi bấm Cắt thẳng lần nữa.');
+      return;
+    }
+  }
+  const {p, src, quad} = C; p.quad = quad; p.manual = !!C.dragged;
   busy('Đang cắt thẳng...'); await tick();
   try{ await rewarp(p, src); }catch(e){ console.error(e); toast('Có lỗi khi cắt ảnh, Anh thử lại.'); busy(); return; }
   if(S.crop.isNew){ S.pages.push(p); S.cur = S.pages.length - 1; }
@@ -1470,7 +1705,7 @@ async function shoot(){
 // thêm trang chạy ngầm (chế độ nhiều trang)
 async function addPage(blob){
   const src = await srcCanvas(blob);
-  const p = {id: S.next, n: S.next, file: blob, quad: detect(src), rot: 0, mode: S.lastMode || 'color', stamp: stamp()};
+  const p = {id: S.next, n: S.next, file: blob, quad: findPageIn(src).quad, rot: 0, mode: S.lastMode || 'color', stamp: stamp()};
   S.next++;
   await rewarp(p, src);
   S.pages.push(p);
@@ -1482,10 +1717,10 @@ async function reviewCapture(blob){
     const src = await srcCanvas(blob);
     const p = {id: S.next, n: S.next, file: blob, quad: null, rot: 0, mode: S.lastMode || 'color', stamp: stamp()};
     S.next++;
-    const q = detect(src, true);
-    S.crop = {p, src, quad: q || fullQuad(src.width, src.height), isNew: true};
+    const r = findPageIn(src);
+    S.crop = {p, src, quad: r.quad, score: r.score, isNew: true, touched: false};
     busy(); openCrop();
-    if(!q) toast('Chưa tìm thấy mép phiếu. Anh kéo 4 chấm vào đúng 4 góc phiếu.');
+    if(r.score < PAGE_OK) toast('Chưa chắc mép phiếu. Anh bấm Cắt thẳng để app dò lại, hoặc kéo 4 chấm vào đúng 4 góc.');
   }catch(e){ busy(); console.error(e); toast('Không mở được ảnh vừa chụp.'); openCam(); }
 }
 $('shut').onclick = () => { CAM.armT = 0; setShutP(0); shoot(); };
@@ -1843,7 +2078,7 @@ const ID = {seg: null, src: null, cat: null, alpha: null, face: null, skin: '#d9
 const ID_SIZES = {'3x4': [3, 4], '4x6': [4, 6]};
 const ID_BGS = [['#ffffff', 'Trắng'], ['#3f87d9', 'Xanh dương'], ['#9fc9ef', 'Xanh nhạt'], ['#d9dde2', 'Xám']];
 const ID_OUTFITS = [['none', 'Giữ áo của mình'], ['m-suit', 'Nam: vest, cà vạt'], ['m-shirt', 'Nam: sơ mi trắng'], ['f-suit', 'Nữ: vest'], ['f-shirt', 'Nữ: sơ mi trắng']];
-const APP_VER = '25/12/2026 · 10:10';
+const APP_VER = '25/12/2026 · 13:30';
 $('appVer').textContent = 'Đất Việt Scan · Bản ' + APP_VER;
 const SEG_VER = '0.10.14', SEG_MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite';
 function idMsg(t){ $('idMsg').textContent = t || ''; $('idMsg').hidden = !t; }
@@ -2449,7 +2684,7 @@ function openDoc(d){
     for(const p of S.pages) if(p.outUrl) URL.revokeObjectURL(p.outUrl);
     S.pages = []; S.sel.clear(); S.selMode = false;
     for(const pg of d.pages){
-      const p = {id: S.next, n: S.next, file: pg.file, quad: pg.quad, rot: pg.rot || 0, mode: pg.mode, marks: pg.marks || null, stamp: stamp(), warpBlob: pg.warp, outBlob: pg.out, ow: pg.ow, oh: pg.oh};
+      const p = {id: S.next, n: S.next, file: pg.file, quad: pg.quad, rot: pg.rot || 0, rotSet: true, mode: pg.mode, marks: pg.marks || null, stamp: stamp(), warpBlob: pg.warp, outBlob: pg.out, ow: pg.ow, oh: pg.oh};
       p.warpReady = pg.warp ? Promise.resolve() : srcCanvas(pg.file).then(src => rewarp(p, src)).catch(() => {});
       p.outUrl = URL.createObjectURL(pg.out); S.next++; S.pages.push(p);
     }
