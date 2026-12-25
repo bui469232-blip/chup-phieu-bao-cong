@@ -1149,9 +1149,9 @@ const SHARE_BYTES = 45 * 1048576;
 const shareMax = () => Math.min(10, Math.max(1, +(ls('shareN') || 6)));
 const toFiles = items => items.map(it => new File([it.blob], it.name, {type: it.blob.type || 'image/jpeg'}));
 async function shareFiles(files){
-  try{ if(navigator.canShare && navigator.canShare({files})){ await navigator.share({files}); return 'ok'; } }
-  catch(e){ if(e?.name === 'AbortError') return 'abort'; }
-  return 'no';
+  if(!(navigator.canShare && navigator.canShare({files}))) return 'no';
+  try{ await navigator.share({files}); return 'ok'; }
+  catch(e){ if(e?.name === 'AbortError') return 'abort'; console.error(e); shareFiles.err = (e?.name || 'Lỗi') + (e?.message ? ': ' + e.message : ''); return 'err'; }
 }
 async function saveFallback(items){
   const n = await saveFiles(items);
@@ -1163,6 +1163,7 @@ async function sendItems(items){
   if(items.length > shareMax() || bytes > SHARE_BYTES) return shareBatches(items);
   const r = await shareFiles(toFiles(items));
   if(r === 'no') await saveFallback(items);
+  else if(r === 'err') toast('Chưa gửi được. Anh thử lại, hoặc chọn ít ảnh hơn.');
 }
 function splitBatches(items, per){
   const out = []; let cur = [], sz = 0;
@@ -1187,13 +1188,14 @@ async function pdfFromItems(items){
   return pdf;
 }
 function shareBatches(items){
-  const done = new Set(); let per = shareMax(), pdfFile = null, pdfErr = false;
+  const done = new Set(); let per = shareMax(), pdfFile = null, pdfErr = false, note = '';
   const base = (items[0].name || 'anh').replace(/_trang-\d+\.jpe?g$/i, '').replace(/\.jpe?g$/i, '');
   pdfFromItems(items).then(b => { pdfFile = new File([b], `${base}_${items.length}-trang.pdf`, {type: 'application/pdf'}); if(!$('sheet').hidden && $('sbPdf')) draw(); }).catch(() => { pdfErr = true; if($('sbPdf')) draw(); });
   const draw = () => sheet(s => {
     const bs = splitBatches(items, per), left = bs.length - done.size;
-    s.append(el('h3', `Gửi ${items.length} ảnh`));
-    s.append(el('p', left ? `Zalo, Facebook chỉ nhận vài ảnh mỗi lần, nên Em chia thành ${bs.length} đợt. Anh bấm lần lượt từng đợt, chọn Zalo rồi gửi vào nhóm.` : 'Đã gửi đủ các đợt.'));
+    s.append(el('h3', left ? `Gửi ${items.length} ảnh trong ${bs.length} lần` : `Đã gửi đủ ${items.length} ảnh`));
+    s.append(el('p', left ? `Điện thoại chỉ cho gửi tối đa 10 ảnh một lần, Zalo có khi nhận ít hơn, nên app chia làm ${bs.length} lần. Đây không phải lỗi. Anh bấm từng nút dưới đây, chọn Zalo rồi gửi vào nhóm.` : 'Anh bấm Đóng để quay lại.'));
+    if(note){ const n = el('p', note); n.style.color = 'var(--danger, #c0392b)'; n.style.fontWeight = '600'; s.append(n); }
     const sg = el('div'); sg.className = 'seg'; sg.style.margin = '0 0 12px';
     for(const n of [6, 10]){ const b = el('button', `${n} ảnh mỗi đợt`); b.setAttribute('aria-pressed', String(per === n)); b.onclick = () => { if(per === n) return; per = n; ls('shareN', n); done.clear(); draw(); }; sg.append(b); }
     s.append(sg);
@@ -1205,8 +1207,9 @@ function shareBatches(items){
       if(!done.has(i)) first = false;
       btn.onclick = async () => {
         const r = await shareFiles(toFiles(b));
-        if(r === 'ok'){ done.add(i); draw(); }
-        else if(r === 'no'){ $('sheet').hidden = true; await saveFallback(b); }
+        if(r === 'ok'){ done.add(i); note = ''; draw(); }
+        else if(r === 'err'){ note = `Lần ${i+1} chưa gửi được (${shareFiles.err}). ${per > 6 ? 'Anh chọn 6 ảnh mỗi đợt rồi bấm lại, hoặc gửi 1 file PDF.' : 'Anh bấm lại, hoặc gửi 1 file PDF.'}`; draw(); }
+        else if(r === 'no'){ note = 'Trình duyệt này chưa cho gửi thẳng nhiều ảnh. Em lưu các ảnh vào máy, Anh mở Zalo chọn ảnh từ thư viện để gửi.'; draw(); await saveFallback(b); }
       };
       s.append(btn);
     });
@@ -1216,6 +1219,7 @@ function shareBatches(items){
     pb.onclick = async () => {
       if(!pdfFile) return;
       const r = await shareFiles([pdfFile]);
+      if(r === 'err'){ note = `Chưa gửi được file PDF (${shareFiles.err}). Anh bấm lại thử.`; draw(); return; }
       if(r === 'no'){ const n = await saveFiles([{name: pdfFile.name, blob: pdfFile}]); toast(n > 0 ? 'Đã lưu file PDF vào máy' : 'Máy này chưa gửi được PDF.'); }
     };
     s.append(pb);
@@ -1839,7 +1843,7 @@ const ID = {seg: null, src: null, cat: null, alpha: null, face: null, skin: '#d9
 const ID_SIZES = {'3x4': [3, 4], '4x6': [4, 6]};
 const ID_BGS = [['#ffffff', 'Trắng'], ['#3f87d9', 'Xanh dương'], ['#9fc9ef', 'Xanh nhạt'], ['#d9dde2', 'Xám']];
 const ID_OUTFITS = [['none', 'Giữ áo của mình'], ['m-suit', 'Nam: vest, cà vạt'], ['m-shirt', 'Nam: sơ mi trắng'], ['f-suit', 'Nữ: vest'], ['f-shirt', 'Nữ: sơ mi trắng']];
-const APP_VER = '24/12/2026 · 11:00';
+const APP_VER = '25/12/2026 · 10:10';
 $('appVer').textContent = 'Đất Việt Scan · Bản ' + APP_VER;
 const SEG_VER = '0.10.14', SEG_MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite';
 function idMsg(t){ $('idMsg').textContent = t || ''; $('idMsg').hidden = !t; }
