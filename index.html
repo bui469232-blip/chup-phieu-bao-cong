@@ -944,6 +944,11 @@ function findPageIn(src, size){
   const q = detect(src, true);
   return q ? {quad: q, score: .3} : {quad: fullQuad(W, H), score: 0};
 }
+// bộ dò chỉnh cho ảnh thu về 800px; khi chưa chắc thì dò thêm ở 600px rồi lấy kết quả chắc hơn
+function findPageBest(src){
+  const a = findPageIn(src, 800); if(a.score >= PAGE_OK) return a;
+  const b = findPageIn(src, 600); return b.score > a.score ? b : a;
+}
 
 /* ---------- xử lý nặng chạy nền (Web Worker) ---------- */
 const WORKER_SRC = `
@@ -1166,7 +1171,7 @@ async function addFiles(files){
     try{
       busy(files.length > 1 ? `Đang xử lý ảnh ${k}/${files.length}...` : 'Đang cắt thẳng, làm nét...'); await tick();
       const src = await srcCanvas(f);
-      const p = {id: S.next, n: S.next, file: f, quad: findPageIn(src).quad, rot: 0, mode: S.lastMode || 'color', stamp: stamp()};
+      const p = {id: S.next, n: S.next, file: f, quad: findPageBest(src).quad, rot: 0, mode: S.lastMode || 'color', stamp: stamp()};
       S.next++;
       await rewarp(p, src);
       S.pages.push(p); last = S.pages.length - 1;
@@ -1281,7 +1286,7 @@ cv.addEventListener('pointermove', e => {
 const endDrag = () => { if(drag >= 0){ drag = -1; drawCrop(); } };
 cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
 window.addEventListener('resize', () => { if(!$('crop').hidden) layoutCrop(); });
-$('cAuto').onclick = () => { const r = findPageIn(S.crop.src, 1000); S.crop.quad = r.quad; S.crop.score = r.score; S.crop.touched = false; drawCrop(); if(r.score < PAGE_OK) toast('Chưa chắc mép phiếu, Anh xem lại khung.'); };
+$('cAuto').onclick = () => { const r = findPageBest(S.crop.src); S.crop.quad = r.quad; S.crop.score = r.score; S.crop.touched = false; drawCrop(); if(r.score < PAGE_OK) toast('Chưa chắc mép phiếu, Anh xem lại khung.'); };
 $('cFull').onclick = () => { const s = S.crop.src; S.crop.quad = [[0,0],[s.width,0],[s.width,s.height],[0,s.height]]; S.crop.touched = true; drawCrop(); };
 $('cCancel').onclick = () => { const n = S.crop && S.crop.isNew; S.crop = null; if(n) openCam(); else openPage(S.cur); };
 $('cOk').onclick = async () => {
@@ -1289,7 +1294,7 @@ $('cOk').onclick = async () => {
   // chưa kéo góc tay: dò lại mép trên ảnh gốc rõ hơn rồi tự ôm khung vào trang; đã kéo tay thì giữ nguyên khung của Anh
   if(!C.touched){
     busy('Đang tìm mép phiếu...'); await tick();
-    const r = findPageIn(C.src, 1000); busy();
+    const r = findPageBest(C.src); busy();
     if(r.score >= PAGE_OK) C.quad = r.quad;
     else {
       if(r.score > (C.score || 0)){ C.quad = r.quad; C.score = r.score; }
@@ -1705,7 +1710,7 @@ async function shoot(){
 // thêm trang chạy ngầm (chế độ nhiều trang)
 async function addPage(blob){
   const src = await srcCanvas(blob);
-  const p = {id: S.next, n: S.next, file: blob, quad: findPageIn(src).quad, rot: 0, mode: S.lastMode || 'color', stamp: stamp()};
+  const p = {id: S.next, n: S.next, file: blob, quad: findPageBest(src).quad, rot: 0, mode: S.lastMode || 'color', stamp: stamp()};
   S.next++;
   await rewarp(p, src);
   S.pages.push(p);
@@ -1717,7 +1722,7 @@ async function reviewCapture(blob){
     const src = await srcCanvas(blob);
     const p = {id: S.next, n: S.next, file: blob, quad: null, rot: 0, mode: S.lastMode || 'color', stamp: stamp()};
     S.next++;
-    const r = findPageIn(src);
+    const r = findPageBest(src);
     S.crop = {p, src, quad: r.quad, score: r.score, isNew: true, touched: false};
     busy(); openCrop();
     if(r.score < PAGE_OK) toast('Chưa chắc mép phiếu. Anh bấm Cắt thẳng để app dò lại, hoặc kéo 4 chấm vào đúng 4 góc.');
@@ -2078,7 +2083,7 @@ const ID = {seg: null, src: null, cat: null, alpha: null, face: null, skin: '#d9
 const ID_SIZES = {'3x4': [3, 4], '4x6': [4, 6]};
 const ID_BGS = [['#ffffff', 'Trắng'], ['#3f87d9', 'Xanh dương'], ['#9fc9ef', 'Xanh nhạt'], ['#d9dde2', 'Xám']];
 const ID_OUTFITS = [['none', 'Giữ áo của mình'], ['m-suit', 'Nam: vest, cà vạt'], ['m-shirt', 'Nam: sơ mi trắng'], ['f-suit', 'Nữ: vest'], ['f-shirt', 'Nữ: sơ mi trắng']];
-const APP_VER = '25/12/2026 · 13:30';
+const APP_VER = '25/12/2026 · 18:00';
 $('appVer').textContent = 'Đất Việt Scan · Bản ' + APP_VER;
 const SEG_VER = '0.10.14', SEG_MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite';
 function idMsg(t){ $('idMsg').textContent = t || ''; $('idMsg').hidden = !t; }
