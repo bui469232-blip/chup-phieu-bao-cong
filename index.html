@@ -89,6 +89,12 @@ main{max-width:720px;margin:0 auto;padding:0 16px 24px}
 .tile img{max-width:100%;max-height:100%;display:block}
 .tile .cap{padding:8px 12px;display:flex;justify-content:space-between;align-items:center;font-size:14px}
 .tile .cap em{font-style:normal;color:var(--mute);font-size:12px;font-weight:500}
+.tile .sent{position:absolute;top:8px;left:8px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:700;color:#fff;background:#1e8e3e;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.tile .sent.no{background:#e8710a}
+.tile.done .ph img{opacity:.55}
+.pgsent{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 0;padding:10px 14px;border-radius:14px;background:var(--card);box-shadow:var(--sh);font-size:15px}
+.pgsent b.ok{color:#1e8e3e}.pgsent b.no{color:#e8710a}
+.pgsent button{min-height:40px;padding:0 14px;font-size:14px}
 .tile.add{border:2px dashed var(--line);background:transparent;box-shadow:none;color:var(--brand2);justify-content:center;align-items:center;min-height:220px;gap:6px}
 .bar{position:sticky;bottom:0;padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line)}
 .bar .in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:8px}
@@ -394,6 +400,7 @@ canvas.pad{width:100%;height:220px;background:#fff;border:2px dashed var(--line)
 </div></div>
 <main>
   <div class="pv"><img id="pvImg" alt="Phiếu đã cắt thẳng"></div>
+  <div class="pgsent" id="pgSent"><span id="pgSentT"></span><button id="pgSentB"></button></div>
   <div class="seg" id="chips"></div>
   <div class="acts">
     <button id="bCrop"><svg class="i" viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2"/></svg>Chỉnh góc</button>
@@ -929,20 +936,55 @@ function textRot(d, W, H){
   return vertical ? (flip ? 3 : 1) : (flip ? 2 : 0);
 }
 
+// kiểm tra một khung có đúng là mép tờ giấy không: dọc mỗi cạnh, hai bên trong và ngoài phải khác nhau (giấy với nền),
+// hoặc cạnh nằm sát mép ảnh. Đường kẻ bảng trong phiếu thì hai bên đều là giấy trắng, nên bị loại.
+function verifyQuad(q, Lb, Pb, w, h){
+  const o = Math.max(6, Math.round(Math.min(w, h) * .014)), B = 3, res = [];
+  const S = (a, x, y) => a[Math.min(h-1, Math.max(0, Math.round(y)))*w + Math.min(w-1, Math.max(0, Math.round(x)))];
+  for(let k = 0; k < 4; k++){
+    const A = q[k], C = q[(k+1)%4], len = Math.hypot(C[0]-A[0], C[1]-A[1]); if(len < 10){ res.push({ok: false}); continue; }
+    const dx = (C[0]-A[0]) / len, dy = (C[1]-A[1]) / len, nx = dy, ny = -dx; // pháp tuyến ra ngoài (khung xếp theo chiều kim đồng hồ)
+    let nb = 0, nc = 0, n = 0;
+    for(let i = 0; i < 30; i++){
+      const t = .08 + .84 * i / 29, x = A[0] + (C[0]-A[0])*t, y = A[1] + (C[1]-A[1])*t, xo = x + nx*o, yo = y + ny*o, xi = x - nx*o, yi = y - ny*o;
+      if(xo < B || yo < B || xo > w-1-B || yo > h-1-B){ nb++; continue; }
+      if(xi < 0 || yi < 0 || xi > w-1 || yi > h-1) continue;
+      n++;
+      const c = Math.max(Math.abs(S(Lb, xi, yi) - S(Lb, xo, yo)), Math.abs(S(Pb, xi, yi) - S(Pb, xo, yo)));
+      if(c >= 12) nc++;
+    }
+    const border = nb >= 18, frac = n ? nc / n : 0;
+    res.push({ok: border || (n >= 8 && frac >= .5), border, frac});
+  }
+  return {ok: res.every(r => r.ok), sides: res};
+}
+// chọn khung: lấy khung điểm cao nhất mà qua được bước kiểm tra; không có khung nào qua thì giữ cả ảnh (điểm 0)
+function pickPage(r, w, h){
+  const full = [[0,0],[w,0],[w,h],[0,h]];
+  let i = 0;
+  for(const c of r.cands){
+    if(c.score < .2 || i++ >= 25) break;
+    const q = refine(order(c.q.map(p => p.slice())), r.Pb, w, h);
+    const v = verifyQuad(q, r.Lb, r.Pb, w, h);
+    if(v.ok) return {q, score: c.score, info: 'khung #' + i};
+  }
+  return {q: full, score: 0, info: 'giữ cả ảnh'};
+}
+
 // dò trang trên ảnh gốc: tìm theo đường mép thẳng (pageFind), bám sát mép, đổi về toạ độ ảnh gốc. score là độ chắc (khoảng 0,6 trở lên là chắc)
 const PAGE_OK = .42;
 function findPageIn(src, size){
   const W = src.width, H = src.height, k = Math.min(1, (size || 800) / Math.max(W, H)), w = Math.max(16, Math.round(W*k)), h = Math.max(16, Math.round(H*k));
   try{
     const c = canvas(w, h), x = ctx2(c); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, w, h);
-    const r = pageFind(x.getImageData(0, 0, w, h).data, w, h), b = r.cands[0];
-    if(b && b.score > .2){
-      const q = refine(order(b.q.map(p => p.slice())), r.Pb, w, h);
-      return {quad: q.map(p => [Math.min(W, Math.max(0, p[0] / k)), Math.min(H, Math.max(0, p[1] / k))]), score: b.score};
-    }
+    const r = pageFind(x.getImageData(0, 0, w, h).data, w, h), pk = pickPage(r, w, h);
+    if(pk.score > 0) return {quad: pk.q.map(p => [Math.min(W, Math.max(0, p[0] / k)), Math.min(H, Math.max(0, p[1] / k))]), score: pk.score};
+    // cách dò cũ chỉ dùng khi khung của nó cũng qua bước kiểm tra mép giấy
+    const q = detect(src, true);
+    if(q && verifyQuad(order(q.map(p => [p[0]*k, p[1]*k])), r.Lb, r.Pb, w, h).ok) return {quad: q, score: .3};
   }catch(e){ console.error(e); }
-  const q = detect(src, true);
-  return q ? {quad: q, score: .3} : {quad: fullQuad(W, H), score: 0};
+  // không chắc mép giấy: giữ nguyên cả ảnh, không cắt mất chữ
+  return {quad: [[0,0],[W,0],[W,H],[0,H]], score: 0, full: true};
 }
 // bộ dò chỉnh cho ảnh thu về 800px; khi chưa chắc thì dò thêm ở 600px rồi lấy kết quả chắc hơn
 function findPageBest(src){
@@ -1140,7 +1182,7 @@ async function finish(p, W, H, outBuf){
   const c = canvas(W, H); c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(outBuf), W, H), 0, 0);
   const out = rotate(c, p.rot);
   if(p.marks && p.marks.length){ p.baseBlob = await toBlob(out, 0.9); await drawMarks(out, p.marks); } else p.baseBlob = null;
-  p.outBlob = await toBlob(out, 0.9); p.ow = out.width; p.oh = out.height;
+  p.outBlob = await toBlob(out, 0.9); p.ow = out.width; p.oh = out.height; p.sent = 0; // ảnh đổi thì tính lại là chưa gửi
   if(p.outUrl) URL.revokeObjectURL(p.outUrl);
   p.outUrl = URL.createObjectURL(p.outBlob);
 }
@@ -1165,20 +1207,21 @@ async function render(p){
   await finish(p, r.W, r.H, r.out);
 }
 async function addFiles(files){
-  let last = -1, k = 0;
+  let last = -1, k = 0, nFull = 0;
   for(const f of files){
     k++;
     try{
       busy(files.length > 1 ? `Đang xử lý ảnh ${k}/${files.length}...` : 'Đang cắt thẳng, làm nét...'); await tick();
       const src = await srcCanvas(f);
-      const p = {id: S.next, n: S.next, file: f, quad: findPageBest(src).quad, rot: 0, mode: S.lastMode || 'color', stamp: stamp()};
+      const fr = findPageBest(src), p = {id: S.next, n: S.next, file: f, quad: fr.quad, rot: 0, mode: S.lastMode || 'color', stamp: stamp()};
+      if(fr.full) nFull++;
       S.next++;
       await rewarp(p, src);
       S.pages.push(p); last = S.pages.length - 1;
     }catch(e){ console.error(e); toast('Không mở được một ảnh. Anh thử chụp lại giúp Em.'); }
   }
   busy();
-  if(last >= 0){ if(files.length > 1){ drawHome(); show('home'); toast(`Đã thêm ${files.length} ảnh. Bấm Gửi Zalo, FB để gửi cả loạt.`); } else openPage(last); }
+  if(last >= 0){ if(files.length > 1){ drawHome(); show('home'); toast(nFull ? `Đã thêm ${files.length} ảnh. ${nFull} ảnh chưa thấy rõ mép phiếu nên app giữ nguyên cả ảnh, Anh mở trang đó bấm Chỉnh góc nếu cần.` : `Đã thêm ${files.length} ảnh. Bấm Gửi Zalo, FB để gửi cả loạt.`); } else { openPage(last); if(nFull) toast('Chưa thấy rõ mép phiếu nên app giữ nguyên cả ảnh để không mất chữ. Anh bấm Chỉnh góc nếu muốn cắt gọn.'); } }
 }
 
 /* ---------- màn hình danh sách ---------- */
@@ -1188,7 +1231,8 @@ function drawHome(){
   for(const p of [...S.sel]) if(!S.pages.includes(p)) S.sel.delete(p);
   if(!n) S.selMode = false;
   const k = S.sel.size, tg = S.selMode ? k : n;
-  $('cnt').textContent = S.selMode ? `Đã chọn ${k}/${n} trang · bấm để chọn, bỏ chọn` : `${n} trang · bấm vào trang để sửa`;
+  const ns = S.pages.filter(p => p.sent).length;
+  $('cnt').textContent = S.selMode ? `Đã chọn ${k}/${n} trang · bấm để chọn, bỏ chọn` : ns ? `${n} trang · đã gửi ${ns}, chưa gửi ${n - ns}` : `${n} trang · bấm vào trang để sửa`;
   $('bSel').textContent = S.selMode ? (k === n ? 'Bỏ chọn' : 'Chọn tất cả') : 'Chọn';
   $('bShareT').textContent = tg > 1 || S.selMode ? `Gửi ${tg} ảnh` : 'Gửi Zalo, FB';
   if($('bClear').dataset.sure !== '1') $('bClear').textContent = S.selMode ? 'Xong' : 'Làm mới';
@@ -1203,6 +1247,8 @@ function drawHome(){
     const t = document.createElement('span'); t.textContent = `Trang ${i+1}`;
     const m = document.createElement('em'); m.textContent = mname(p.mode);
     cap.append(t, m); b.append(ph, cap);
+    if(p.sent){ const sg = document.createElement('i'); sg.className = 'sent'; sg.textContent = '✓ Đã gửi'; b.append(sg); b.classList.add('done'); }
+    else if(ns){ const sg = document.createElement('i'); sg.className = 'sent no'; sg.textContent = 'Chưa gửi'; b.append(sg); }
     if(S.selMode){ const ck = document.createElement('i'); ck.className = 'ck'; ck.textContent = on ? '✓' : ''; b.append(ck); }
     b.onclick = () => { if(S.selMode){ S.sel.has(p) ? S.sel.delete(p) : S.sel.add(p); drawHome(); } else openPage(i); }; g.append(b);
   });
@@ -1215,7 +1261,7 @@ function drawHome(){
 function openPage(i){
   S.cur = i; const p = S.pages[i];
   $('pgName').textContent = `Trang ${i+1} / ${S.pages.length}`;
-  $('pvImg').src = p.outUrl;
+  $('pvImg').src = p.outUrl; drawPgSent(p);
   const c = $('chips'); c.textContent = '';
   for(const [k, t] of MODES){
     const b = document.createElement('button'); b.textContent = t; b.setAttribute('aria-pressed', p.mode === k);
@@ -1224,6 +1270,11 @@ function openPage(i){
   }
   show('page');
 }
+function drawPgSent(p){
+  $('pgSentT').innerHTML = p.sent ? `<b class="ok">✓ Đã gửi</b> lúc ${new Date(p.sent).toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit'})}` : '<b class="no">Chưa gửi</b>';
+  $('pgSentB').textContent = p.sent ? 'Đánh dấu chưa gửi' : 'Đánh dấu đã gửi';
+}
+$('pgSentB').onclick = () => { const p = S.pages[S.cur]; if(!p) return; p.sent = p.sent ? 0 : Date.now(); drawPgSent(p); toast(p.sent ? 'Đã đánh dấu trang này là đã gửi' : 'Đã đánh dấu trang này là chưa gửi'); };
 $('bDone').onclick = $('bBack').onclick = () => { drawHome(); show('home'); };
 $('bRot').onclick = async () => { const p = S.pages[S.cur]; p.rot = (p.rot + 1) % 4; p.rotSet = true; await render(p); busy(); openPage(S.cur); };
 $('bDel').onclick = () => {
@@ -1383,12 +1434,14 @@ function holdToSave(pages){
     s.append(box);
   });
 }
-async function send(pages){ if(pages.length) await sendItems(pages.map(p => ({name: fname(p, 'jpg'), blob: p.outBlob}))); }
+const markSent = items => { const t = Date.now(); let n = 0; for(const it of items) if(it.page){ it.page.sent = t; n++; } if(n){ drawHome(); if(!$('page').hidden && S.pages[S.cur]) drawPgSent(S.pages[S.cur]); } };
+async function send(pages){ if(pages.length) await sendItems(pages.map(p => ({name: fname(p, 'jpg'), blob: p.outBlob, page: p}))); }
 // Chrome cho chia sẻ tối đa 10 tệp và 50 MB mỗi lần; Zalo có thể nhận ít hơn. Nhiều ảnh thì gửi theo đợt hoặc gộp 1 PDF.
 const SHARE_BYTES = 45 * 1048576;
 const shareMax = () => Math.min(10, Math.max(1, +(ls('shareN') || 6)));
 const toFiles = items => items.map(it => new File([it.blob], it.name, {type: it.blob.type || 'image/jpeg'}));
 async function shareFiles(files){
+  if(window.__shareOk) return 'ok'; // chỉ dùng khi thử nội bộ (#senttest)
   if(!(navigator.canShare && navigator.canShare({files}))) return 'no';
   try{ await navigator.share({files}); return 'ok'; }
   catch(e){ if(e?.name === 'AbortError') return 'abort'; console.error(e); shareFiles.err = (e?.name || 'Lỗi') + (e?.message ? ': ' + e.message : ''); return 'err'; }
@@ -1402,7 +1455,8 @@ async function sendItems(items){
   const bytes = items.reduce((a, it) => a + it.blob.size, 0);
   if(items.length > shareMax() || bytes > SHARE_BYTES) return shareBatches(items);
   const r = await shareFiles(toFiles(items));
-  if(r === 'no') await saveFallback(items);
+  if(r === 'ok'){ markSent(items); if(items.some(it => it.page)) toast(items.length > 1 ? `Đã đánh dấu ${items.length} ảnh là đã gửi` : 'Đã đánh dấu ảnh là đã gửi'); }
+  else if(r === 'no') await saveFallback(items);
   else if(r === 'err') toast('Chưa gửi được. Anh thử lại, hoặc chọn ít ảnh hơn.');
 }
 function splitBatches(items, per){
@@ -1447,18 +1501,19 @@ function shareBatches(items){
       if(!done.has(i)) first = false;
       btn.onclick = async () => {
         const r = await shareFiles(toFiles(b));
-        if(r === 'ok'){ done.add(i); note = ''; draw(); }
+        if(r === 'ok'){ done.add(i); markSent(b); note = ''; draw(); }
         else if(r === 'err'){ note = `Lần ${i+1} chưa gửi được (${shareFiles.err}). ${per > 6 ? 'Anh chọn 6 ảnh mỗi đợt rồi bấm lại, hoặc gửi 1 file PDF.' : 'Anh bấm lại, hoặc gửi 1 file PDF.'}`; draw(); }
         else if(r === 'no'){ note = 'Trình duyệt này chưa cho gửi thẳng nhiều ảnh. Em lưu các ảnh vào máy, Anh mở Zalo chọn ảnh từ thư viện để gửi.'; draw(); await saveFallback(b); }
       };
       s.append(btn);
     });
-    s.append(el('p', 'Hoặc gộp tất cả thành 1 file PDF, gửi một lần:'));
+    s.append(el('p', 'Gửi bị hỏng ở Zalo thì Anh mở trang đó, bấm Đánh dấu chưa gửi. Hoặc gộp tất cả thành 1 file PDF, gửi một lần:'));
     const pb = el('button', pdfFile ? `Gửi 1 file PDF (${items.length} trang)` : pdfErr ? 'Chưa tạo được PDF' : 'Đang chuẩn bị PDF...');
     pb.id = 'sbPdf'; pb.style.width = '100%'; pb.style.marginBottom = '8px'; pb.disabled = !pdfFile;
     pb.onclick = async () => {
       if(!pdfFile) return;
       const r = await shareFiles([pdfFile]);
+      if(r === 'ok'){ markSent(items); done.clear(); splitBatches(items, per).forEach((_, j) => done.add(j)); note = ''; draw(); return; }
       if(r === 'err'){ note = `Chưa gửi được file PDF (${shareFiles.err}). Anh bấm lại thử.`; draw(); return; }
       if(r === 'no'){ const n = await saveFiles([{name: pdfFile.name, blob: pdfFile}]); toast(n > 0 ? 'Đã lưu file PDF vào máy' : 'Máy này chưa gửi được PDF.'); }
     };
@@ -1473,7 +1528,19 @@ $('bSel').onclick = () => {
   else S.sel = new Set(S.pages);
   drawHome();
 };
-$('bShare').onclick = () => send(target());
+$('bShare').onclick = () => {
+  const ps = target(), left = ps.filter(p => !p.sent);
+  if(S.selMode || !left.length || left.length === ps.length) return send(ps);
+  sheet(s => {
+    s.append(el('h3', `Còn ${left.length} ảnh chưa gửi`));
+    s.append(el('p', `Đã gửi ${ps.length - left.length} ảnh (có dấu ✓ Đã gửi). Anh chọn gửi tiếp phần chưa gửi để khỏi nhầm.`));
+    const a = el('button', `Gửi ${left.length} ảnh chưa gửi`); a.className = 'pri'; a.style.width = '100%'; a.style.marginBottom = '8px';
+    a.onclick = () => { $('sheet').hidden = true; send(left); };
+    const b = el('button', `Gửi lại cả ${ps.length} ảnh`); b.style.width = '100%'; b.style.marginBottom = '8px';
+    b.onclick = () => { $('sheet').hidden = true; send(ps); };
+    s.append(a, b);
+  });
+};
 $('bJpg').onclick = async () => {
   const ps = target(), n = await saveFiles(ps.map(p => ({name: fname(p, 'jpg'), blob: p.outBlob})));
   if(n > 0) toast(`Đã lưu ${n} ảnh vào máy`); else if(n < 0) holdToSave(ps);
@@ -1710,10 +1777,11 @@ async function shoot(){
 // thêm trang chạy ngầm (chế độ nhiều trang)
 async function addPage(blob){
   const src = await srcCanvas(blob);
-  const p = {id: S.next, n: S.next, file: blob, quad: findPageBest(src).quad, rot: 0, mode: S.lastMode || 'color', stamp: stamp()};
+  const fr = findPageBest(src), p = {id: S.next, n: S.next, file: blob, quad: fr.quad, rot: 0, mode: S.lastMode || 'color', stamp: stamp()};
   S.next++;
   await rewarp(p, src);
   S.pages.push(p);
+  if(fr.full) toast(`Trang ${S.pages.length}: chưa thấy rõ mép phiếu, app giữ nguyên cả ảnh`);
 }
 // chụp 1 trang: mở màn hình kéo 4 góc trước khi cắt thẳng
 async function reviewCapture(blob){
@@ -1725,7 +1793,8 @@ async function reviewCapture(blob){
     const r = findPageBest(src);
     S.crop = {p, src, quad: r.quad, score: r.score, isNew: true, touched: false};
     busy(); openCrop();
-    if(r.score < PAGE_OK) toast('Chưa chắc mép phiếu. Anh bấm Cắt thẳng để app dò lại, hoặc kéo 4 chấm vào đúng 4 góc.');
+    if(r.full) toast('Chưa thấy rõ mép phiếu nên khung để cả ảnh. Anh kéo 4 chấm vào 4 góc phiếu, hoặc bấm Cắt thẳng để giữ cả ảnh.');
+    else if(r.score < PAGE_OK) toast('Chưa chắc mép phiếu. Anh xem khung, kéo góc nếu cần rồi bấm Cắt thẳng.');
   }catch(e){ busy(); console.error(e); toast('Không mở được ảnh vừa chụp.'); openCam(); }
 }
 $('shut').onclick = () => { CAM.armT = 0; setShutP(0); shoot(); };
@@ -2083,7 +2152,7 @@ const ID = {seg: null, src: null, cat: null, alpha: null, face: null, skin: '#d9
 const ID_SIZES = {'3x4': [3, 4], '4x6': [4, 6]};
 const ID_BGS = [['#ffffff', 'Trắng'], ['#3f87d9', 'Xanh dương'], ['#9fc9ef', 'Xanh nhạt'], ['#d9dde2', 'Xám']];
 const ID_OUTFITS = [['none', 'Giữ áo của mình'], ['m-suit', 'Nam: vest, cà vạt'], ['m-shirt', 'Nam: sơ mi trắng'], ['f-suit', 'Nữ: vest'], ['f-shirt', 'Nữ: sơ mi trắng']];
-const APP_VER = '25/12/2026 · 18:00';
+const APP_VER = '30/12/2026 · 12:30';
 $('appVer').textContent = 'Đất Việt Scan · Bản ' + APP_VER;
 const SEG_VER = '0.10.14', SEG_MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite';
 function idMsg(t){ $('idMsg').textContent = t || ''; $('idMsg').hidden = !t; }
@@ -2602,7 +2671,7 @@ async function saveDoc(){
   busy('Đang lưu vào kho...'); await tick();
   try{
     await Promise.all(ps.map(p => p.warpReady));
-    const pages = ps.map(p => ({file: p.file, warp: p.warpBlob || null, out: p.outBlob, quad: p.quad, rot: p.rot, mode: p.mode, marks: p.marks || null, ow: p.ow, oh: p.oh}));
+    const pages = ps.map(p => ({file: p.file, warp: p.warpBlob || null, out: p.outBlob, quad: p.quad, rot: p.rot, mode: p.mode, marks: p.marks || null, ow: p.ow, oh: p.oh, sent: p.sent || 0}));
     const doc = {name: baseName(), kind: META.kind, kindLabel: kindName(META.kind), team: META.team, date: META.date, created: Date.now(), n: pages.length, thumb: await thumbOf(ps[0].outBlob), pages};
     const whole = ps.length === S.pages.length;
     if(S.docId && whole) doc.id = S.docId;
@@ -2689,8 +2758,8 @@ function openDoc(d){
     for(const p of S.pages) if(p.outUrl) URL.revokeObjectURL(p.outUrl);
     S.pages = []; S.sel.clear(); S.selMode = false;
     for(const pg of d.pages){
-      const p = {id: S.next, n: S.next, file: pg.file, quad: pg.quad, rot: pg.rot || 0, rotSet: true, mode: pg.mode, marks: pg.marks || null, stamp: stamp(), warpBlob: pg.warp, outBlob: pg.out, ow: pg.ow, oh: pg.oh};
-      p.warpReady = pg.warp ? Promise.resolve() : srcCanvas(pg.file).then(src => rewarp(p, src)).catch(() => {});
+      const p = {id: S.next, n: S.next, file: pg.file, quad: pg.quad, rot: pg.rot || 0, rotSet: true, mode: pg.mode, marks: pg.marks || null, stamp: stamp(), warpBlob: pg.warp, outBlob: pg.out, ow: pg.ow, oh: pg.oh, sent: pg.sent || 0};
+      p.warpReady = pg.warp ? Promise.resolve() : srcCanvas(pg.file).then(src => { const s0 = p.sent; return rewarp(p, src).then(() => { p.sent = s0; }); }).catch(() => {});
       p.outUrl = URL.createObjectURL(pg.out); S.next++; S.pages.push(p);
     }
     S.docId = d.id; Object.assign(META, {kind: d.kind, team: d.team, date: d.date}); metaUI(); drawHome(); show('home');
@@ -2779,6 +2848,7 @@ $('sgOk').onclick = async () => {
   const p = SG.p; busy('Đang ghép chữ ký...'); await tick();
   try{
     const base = p.baseBlob || p.outBlob, marks = SG.marks.length ? SG.marks.map(m => ({...m})) : null;
+    p.sent = 0;
     if(!marks){ p.outBlob = base; p.baseBlob = null; }
     else{ const c = canvas(SG.V.W, SG.V.H); c.getContext('2d').drawImage(SG.base, 0, 0); await drawMarks(c, marks); p.outBlob = await toBlob(c, .92); p.baseBlob = base; }
     p.marks = marks; if(p.outUrl) URL.revokeObjectURL(p.outUrl); p.outUrl = URL.createObjectURL(p.outBlob);
@@ -3236,6 +3306,13 @@ if(location.hash === '#sharetest') setTimeout(async () => {
   const items = [];
   for(let i = 1; i <= 25; i++){ const c = canvas(1400, 2000), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 1400, 2000); x.fillStyle = '#222'; x.font = 'bold 120px sans-serif'; x.fillText('Phiếu ' + i, 200, 400); items.push({name: `Thu_trang-${i}.jpg`, blob: await toBlob(c, 0.9)}); }
   sendItems(items);
+}, 500);
+// thử nội bộ (#senttest): 9 trang giả, giả như bảng chia sẻ nhận tệp, để xem dấu đã gửi, chưa gửi
+if(location.hash === '#senttest') setTimeout(async () => {
+  window.__shareOk = true;
+  for(let i = 1; i <= 9; i++){ const c = canvas(700, 1000), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 700, 1000); x.fillStyle = '#222'; x.font = 'bold 90px sans-serif'; x.fillText('Phiếu ' + i, 120, 300); const b = await toBlob(c, 0.9);
+    S.pages.push({id: S.next, n: S.next, file: b, quad: [[0,0],[700,0],[700,1000],[0,1000]], rot: 0, rotSet: true, mode: 'color', stamp: stamp(), outBlob: b, outUrl: URL.createObjectURL(b), ow: 700, oh: 1000, warpReady: Promise.resolve()}); S.next++; }
+  drawHome(); show('home');
 }, 500);
 // thử nội bộ (#hwtest): giả một kết quả đọc để xem màn soát, không gọi Google
 if(location.hash === '#hwtest'){ ls('gemKey', 'thu-noi-bo-khong-phai-khoa-that-0000'); window.__hwReader = async () => ({rows: [{ten: 'Người Thử Hai', vt: 'MC', tt: 'X', gio: '8', them: '3', gc: '', unsure: {them: true}}, {ten: 'Người Mới Năm', to: 'Sơ chế', vt: 'VHM', tt: 'X', gio: '8', them: '', gc: '', unsure: {}}, {ten: 'Người Thử Bốn', vt: 'VS', tt: 'CN', gio: '', them: '', gc: 'nghỉ ốm', unsure: {}}], sl: [{ca: ['4090', '4O84', '3662'], unsure: [false, true, false]}]}); }
